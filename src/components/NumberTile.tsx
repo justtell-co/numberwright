@@ -6,10 +6,12 @@ interface Props {
   value: number;
   selected: boolean;
   isTarget: boolean;
+  /** Outlined (with a small pop) while a hint points at this tile. */
+  hinted?: boolean;
   onPress: () => void;
 }
 
-export function NumberTile({ value, selected, isTarget, onPress }: Props) {
+export function NumberTile({ value, selected, isTarget, hinted, onPress }: Props) {
   const styles = useStyles();
   const [scale] = useState(() => new Animated.Value(0.6));
 
@@ -17,6 +19,14 @@ export function NumberTile({ value, selected, isTarget, onPress }: Props) {
   useEffect(() => {
     Animated.spring(scale, { toValue: 1, friction: 5, useNativeDriver: true }).start();
   }, [scale]);
+
+  useEffect(() => {
+    if (!hinted) return;
+    Animated.sequence([
+      Animated.timing(scale, { toValue: 1.1, duration: 120, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, friction: 4, useNativeDriver: true }),
+    ]).start();
+  }, [hinted, scale]);
 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
@@ -28,6 +38,7 @@ export function NumberTile({ value, selected, isTarget, onPress }: Props) {
           styles.tile,
           selected && styles.selected,
           isTarget && styles.target,
+          hinted && styles.hinted,
           pressed && styles.pressed,
         ]}
       >
@@ -57,6 +68,7 @@ const useStyles = makeStyles((colors) => ({
   },
   selected: { backgroundColor: colors.accent, borderColor: colors.selectedBorder },
   target: { backgroundColor: colors.success, borderColor: colors.targetBorder },
+  hinted: { borderColor: colors.hint },
   pressed: { transform: [{ scale: 0.94 }] },
   text: { color: colors.text, fontSize: 32, fontWeight: '800' },
   selectedText: { color: colors.accentText },

@@ -16,9 +16,12 @@ generated:
 | `tap` | 0.5 | selection |
 | `op` | 0.5 | selection |
 | `undo` | 0.5 | selection |
+| `hint1`, `hint2`, `hint3` | 0.6 | selection |
 | `combine` | 0.7 | light impact |
 | `error` | 0.7 | error notification |
 | `win` | 0.9 | success notification |
+
+The three hint events play in order as a hint highlights the first number, the operator and the second number. Their chimes rise in pitch (G5, B5, D6). `HINT_EVENTS` lists them in that order.
 
 # Behavior
 

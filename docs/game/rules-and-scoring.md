@@ -30,11 +30,21 @@ Small tiles are 1–10. These values live in `DIFFICULTIES`.
 
 # Generation
 
-`generatePuzzle` deals tiles, then builds a target by applying random valid operations, so **every puzzle has at least one solution**. That solution is what Hint shows. A candidate is rejected when:
+`generatePuzzle` deals tiles, then builds a target by applying random valid operations, so **every puzzle has at least one solution**. Hints start from that solution (see Hints below). A candidate is rejected when:
 
 * it uses a trivial step (× or ÷ by 1, or a result equal to one of its inputs)
 * the target falls outside the level's range, or is already on the board
 * after removing steps that don't feed the final result, it has fewer than the level's minimum steps
+
+# Hints
+
+The player gets `MAX_HINTS` (3) hints per puzzle. A hint never shows the whole solution. It highlights the next move only, one part at a time, 450 ms apart (`HINT_STEP_MS` in `src/screens/GameScreen.tsx`): the first number, then the operator, then the second number. Each highlight plays a chime a step higher than the last (`hint1`–`hint3`, see [Sound and haptics](/architecture/feedback.md)). The highlights stay until the player makes a move, undoes or resets.
+
+The move comes from `solve(values, target, plan)` in `src/game/engine.ts`, run on the tiles currently on the board:
+
+* It is a depth-first search over every valid move. Tile sets with no solution are remembered, so even an unsolvable board of 6 tiles takes milliseconds.
+* Steps in `plan` are tried first. The game screen starts with the generator's solution as the plan and replaces it with each hint's route, so hints in a row follow one route as long as the player does.
+* If the player's moves have made the target unreachable, Hint shows a message asking them to undo, and no hint is used up.
 
 # Scoring
 
@@ -42,7 +52,7 @@ Small tiles are 1–10. These values live in `DIFFICULTIES`.
 score = base + 2 × max(0, 60 − seconds)     base: Easy 50, Medium 100, Hard 200
 ```
 
-Using Hint cuts that puzzle's score to a quarter, rounded. Skip (practice only) deals a new puzzle and resets the practice streak. Best times are kept per level.
+Using any hints, whether one or three, cuts that puzzle's score to a quarter, rounded. Skip (practice only) deals a new puzzle and resets the practice streak. Best times are kept per level.
 
 # Keep in sync
 

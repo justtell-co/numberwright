@@ -75,3 +75,6 @@ write("undo", mix(tone(740, 0.07, vol=0.3, decay=0.02), (0.04, tone(554, 0.09, v
 notes = [523.25, 659.25, 783.99, 1046.5]
 write("win", mix(*[(i * 0.085, tone(f, 0.5 if i == 3 else 0.18, vol=0.4,
                                     decay=0.18 if i == 3 else 0.06)) for i, f in enumerate(notes)]))
+# Hint: one chime per highlight (first number, operator, second number), each a step higher.
+for i, f in enumerate([783.99, 987.77, 1174.66], start=1):
+    write(f"hint{i}", tone(f, 0.22, vol=0.4, decay=0.06, harmonics=(1.0, 0.3, 0.1)))

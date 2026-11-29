@@ -24,6 +24,8 @@ export interface Palette {
   danger: string;
   selectedBorder: string;
   targetBorder: string;
+  /** Outline for the tiles and operator a hint points at. */
+  hint: string;
 }
 
 export const darkColors: Palette = {
@@ -44,6 +46,7 @@ export const darkColors: Palette = {
   danger: '#FF5C7A',
   selectedBorder: '#FFE0A8',
   targetBorder: '#B8FFE0',
+  hint: '#5CE1FF',
 };
 
 export const lightColors: Palette = {
@@ -64,6 +67,7 @@ export const lightColors: Palette = {
   danger: '#D6334F',
   selectedBorder: '#D98A1A',
   targetBorder: '#1FB57A',
+  hint: '#0891B2',
 };
 
 /** The player's choice in Settings. "system" follows the device's light/dark mode. */

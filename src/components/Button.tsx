@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, Text, ViewStyle } from 'react-native';
+import { Pressable, Text, View, ViewStyle } from 'react-native';
 import { makeStyles, useColors } from '../theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -16,9 +16,11 @@ interface Props {
   disabled?: boolean;
   style?: ViewStyle;
   selected?: boolean;
+  /** Small count shown in the top-right corner, such as hints left. */
+  badge?: number;
 }
 
-export function Button({ label, icon, iconColor, onPress, variant = 'secondary', disabled, style, selected }: Props) {
+export function Button({ label, icon, iconColor, onPress, variant = 'secondary', disabled, style, selected, badge }: Props) {
   const styles = useStyles();
   const colors = useColors();
   const primary = variant === 'primary';
@@ -42,6 +44,11 @@ export function Button({ label, icon, iconColor, onPress, variant = 'secondary',
       ) : (
         <Text style={[styles.label, primary && styles.primaryLabel]}>{label}</Text>
       )}
+      {badge !== undefined && (
+        <View style={styles.badge} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <Text style={styles.badgeText}>{badge}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -54,4 +61,17 @@ const useStyles = makeStyles((colors) => ({
   disabled: { opacity: 0.35 },
   label: { color: colors.text, fontSize: 16, fontWeight: '700' },
   primaryLabel: { color: colors.accentText },
+  badge: {
+    position: 'absolute',
+    top: 4,
+    right: 6,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: colors.hint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: colors.bg, fontSize: 11, fontWeight: '800' },
 }));

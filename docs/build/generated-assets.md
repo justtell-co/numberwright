@@ -25,4 +25,4 @@ The design is a 2×2 grid of tiles showing + − × ÷ in the dark palette's col
 
 # Sounds
 
-`python scripts/make-sounds.py` writes the six WAVs in `assets/sounds/` (`tap`, `op`, `combine`, `error`, `undo`, `win`). See [Sound and haptics](/architecture/feedback.md).
+`python scripts/make-sounds.py` writes the nine WAVs in `assets/sounds/` (`tap`, `op`, `combine`, `error`, `undo`, `win`, `hint1`–`hint3`). See [Sound and haptics](/architecture/feedback.md).
