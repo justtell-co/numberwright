@@ -33,6 +33,8 @@ function Title() {
 
 For colors needed outside a stylesheet, such as an icon's `color` prop or a `Switch`'s `trackColor`, use `useColors()`. Each palette's stylesheet is built once and cached.
 
+`hint` outlines the tiles and operator a hint points at, and fills the hints-left badge.
+
 # Adding a color
 
 Add the key to the `Palette` interface and give it a value in **both** palettes. TypeScript fails until both have it.

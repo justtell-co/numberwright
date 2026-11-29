@@ -9,6 +9,8 @@ import {
   previousDateKey,
   scoreFor,
   seededRng,
+  solve,
+  type Step,
 } from '../engine';
 
 const LEVELS: Difficulty[] = ['easy', 'medium', 'hard'];
@@ -92,6 +94,70 @@ describe('dailyPuzzle', () => {
 
   it('gives different puzzles on different days', () => {
     expect(dailyPuzzle('2026-11-28')).not.toEqual(dailyPuzzle('2026-11-29'));
+  });
+});
+
+/** Plays `steps` on `values`, failing if any step uses a missing tile or is invalid. Returns the last result. */
+function replay(values: number[], steps: Step[]): number {
+  const pool = [...values];
+  for (const step of steps) {
+    for (const n of [step.a, step.b]) {
+      const idx = pool.indexOf(n);
+      expect(idx).toBeGreaterThanOrEqual(0);
+      pool.splice(idx, 1);
+    }
+    expect(apply(step.a, step.op, step.b)).toBe(step.result);
+    pool.push(step.result);
+  }
+  return steps[steps.length - 1].result;
+}
+
+describe('solve', () => {
+  it('returns no steps when a tile is already the target', () => {
+    expect(solve([3, 10, 7], 10)).toEqual([]);
+  });
+
+  it('returns null when the target cannot be reached', () => {
+    expect(solve([2, 3], 100)).toBeNull();
+    expect(solve([7], 8)).toBeNull();
+  });
+
+  it.each(LEVELS)('%s: solves generated puzzles from the start and after a move', (level) => {
+    for (let i = 0; i < 30; i++) {
+      const puzzle = generatePuzzle(level, seededRng(`solve-${level}-${i}`));
+      const path = solve(puzzle.numbers, puzzle.target, puzzle.solution)!;
+      expect(replay(puzzle.numbers, path)).toBe(puzzle.target);
+
+      // After playing the first step of the found route, the rest must still be solvable.
+      const [first] = path;
+      const after = [...puzzle.numbers];
+      after.splice(after.indexOf(first.a), 1);
+      after.splice(after.indexOf(first.b), 1);
+      after.push(first.result);
+      const rest = solve(after, puzzle.target, path)!;
+      expect(rest.length === 0 || replay(after, rest) === puzzle.target).toBe(true);
+    }
+  });
+
+  it('follows the plan when it still works', () => {
+    const plan: Step[] = [
+      { a: 3, op: '×', b: 4, result: 12 },
+      { a: 12, op: '−', b: 2, result: 10 },
+    ];
+    expect(solve([2, 3, 4], 10, plan)).toEqual([
+      { a: 4, op: '×', b: 3, result: 12 },
+      { a: 12, op: '−', b: 2, result: 10 },
+    ]);
+    // Without a plan it finds another route (3 × 2 + 4).
+    expect(solve([2, 3, 4], 10)).toEqual([
+      { a: 3, op: '×', b: 2, result: 6 },
+      { a: 6, op: '+', b: 4, result: 10 },
+    ]);
+  });
+
+  it('finds a new route when the plan no longer fits the tiles', () => {
+    const plan: Step[] = [{ a: 50, op: '+', b: 50, result: 100 }];
+    expect(replay([5, 6, 7], solve([5, 6, 7], 37, plan)!)).toBe(37);
   });
 });
 

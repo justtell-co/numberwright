@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useInterstitialAd } from '../ads/useInterstitialAd';
 import { Button } from '../components/Button';
@@ -10,14 +10,16 @@ import {
   formatStep,
   generatePuzzle,
   makeTile,
+  MAX_HINTS,
   Op,
   OPS,
   Puzzle,
   scoreFor,
+  solve,
   Step,
   Tile,
 } from '../game/engine';
-import { feedback } from '../feedback';
+import { feedback, HINT_EVENTS } from '../feedback';
 import { makeStyles, useColors } from '../theme';
 
 interface Props {
@@ -27,6 +29,17 @@ interface Props {
   onSolved: (result: { seconds: number; score: number; usedHint: boolean }) => void;
   onSkip: () => void;
   onExit: () => void;
+}
+
+/** Time between the hint's highlights: first number, then operator, then second number. */
+const HINT_STEP_MS = 450;
+
+/** The move a hint points at, and how many of its three parts are highlighted so far. */
+interface Hint {
+  a: string;
+  op: Op;
+  b: string;
+  shown: 1 | 2 | 3;
 }
 
 interface Snapshot {
@@ -56,8 +69,12 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
   const [selected, setSelected] = useState<string | null>(null);
   const [op, setOp] = useState<Op | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [showHint, setShowHint] = useState(false);
+  const [hint, setHint] = useState<Hint | null>(null);
+  const [hintsLeft, setHintsLeft] = useState(MAX_HINTS);
   const [hintUsed, setHintUsed] = useState(false);
+  // The route hints follow: the generator's solution, replaced when the player goes another way.
+  const [plan, setPlan] = useState<Step[]>(() => puzzle.solution);
+  const hintTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [startedAt, setStartedAt] = useState(() => daily?.startedAt ?? Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [won, setWon] = useState<{ seconds: number; score: number } | null>(null);
@@ -76,6 +93,18 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
     [tiles, puzzle.target],
   );
 
+  const stopHintTimers = () => {
+    hintTimers.current.forEach(clearTimeout);
+    hintTimers.current = [];
+  };
+
+  const clearHint = useCallback(() => {
+    stopHintTimers();
+    setHint(null);
+  }, []);
+
+  useEffect(() => stopHintTimers, []);
+
   const newPuzzle = useCallback(() => {
     const p = generatePuzzle(difficulty);
     setPuzzle(p);
@@ -85,12 +114,14 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
     setSelected(null);
     setOp(null);
     setMessage(null);
-    setShowHint(false);
+    clearHint();
+    setHintsLeft(MAX_HINTS);
     setHintUsed(false);
+    setPlan(p.solution);
     setStartedAt(Date.now());
     setNow(Date.now());
     setWon(null);
-  }, [difficulty]);
+  }, [difficulty, clearHint]);
 
   const onTilePress = (tile: Tile) => {
     if (won) return;
@@ -121,6 +152,7 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
     setSteps((s) => [...s, step]);
     setOp(null);
     setSelected(null);
+    clearHint();
 
     if (result !== puzzle.target) {
       feedback('combine');
@@ -144,6 +176,7 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
     const prev = history[history.length - 1];
     if (!prev || won) return;
     feedback('undo');
+    clearHint();
     setTiles(prev.tiles);
     setSteps(prev.steps);
     setHistory((h) => h.slice(0, -1));
@@ -155,6 +188,7 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
   const reset = () => {
     if (won || history.length === 0) return;
     feedback('undo');
+    clearHint();
     const first = history[0];
     setTiles(first.tiles);
     setSteps([]);
@@ -162,6 +196,42 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
     setSelected(null);
     setOp(null);
     setMessage(null);
+  };
+
+  const hintPlaying = hint !== null && hint.shown < 3;
+
+  /** Highlights the next move toward the target: first number, operator, second number. */
+  const showNextHint = () => {
+    if (won || hintsLeft === 0 || hintPlaying) return;
+    const path = solve(
+      tiles.map((t) => t.value),
+      puzzle.target,
+      plan,
+    );
+    if (!path || path.length === 0) {
+      feedback('error');
+      setMessage("The target can't be reached from here. Undo a move first.");
+      return;
+    }
+    const step = path[0];
+    const first = tiles.find((t) => t.value === step.a)!;
+    const second = tiles.find((t) => t.value === step.b && t.id !== first.id)!;
+
+    stopHintTimers();
+    setSelected(null);
+    setOp(null);
+    setMessage(null);
+    setPlan(path);
+    setHintsLeft((n) => n - 1);
+    setHintUsed(true);
+    setHint({ a: first.id, op: step.op, b: second.id, shown: 1 });
+    feedback(HINT_EVENTS[0]);
+    hintTimers.current = ([2, 3] as const).map((shown) =>
+      setTimeout(() => {
+        setHint((h) => h && { ...h, shown });
+        feedback(HINT_EVENTS[shown - 1]);
+      }, (shown - 1) * HINT_STEP_MS),
+    );
   };
 
   const skip = () => {
@@ -194,6 +264,7 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
             value={t.value}
             selected={selected === t.id}
             isTarget={t.value === puzzle.target}
+            hinted={!!hint && (t.id === hint.a || (hint.shown === 3 && t.id === hint.b))}
             onPress={() => onTilePress(t)}
           />
         ))}
@@ -211,6 +282,8 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
               styles.op,
               op === o && styles.opActive,
               (!selected || !!won) && styles.opDisabled,
+              // Full strength even while operators are disabled, so the hint stands out.
+              !!hint && hint.shown >= 2 && hint.op === o && styles.opHinted,
               pressed && styles.opPressed,
             ]}
           >
@@ -222,12 +295,11 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
       <Text style={[styles.message, !message && styles.messageHidden]}>{message ?? ' '}</Text>
 
       <View style={styles.log}>
-        {(showHint && !won ? puzzle.solution : steps).map((s, i) => (
-          <Text key={i} style={[styles.logLine, showHint && !won && styles.hintLine]}>
+        {steps.map((s, i) => (
+          <Text key={i} style={styles.logLine}>
             {formatStep(s)}
           </Text>
         ))}
-        {showHint && !won && <Text style={styles.hintNote}>One possible solution</Text>}
       </View>
 
       {won ? (
@@ -242,14 +314,12 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
           <Button label="Undo" icon="arrow-undo" onPress={undo} disabled={history.length === 0} style={styles.action} />
           <Button label="Reset" icon="refresh" onPress={reset} disabled={history.length === 0} style={styles.action} />
           <Button
-            label={showHint ? 'Hide hint' : 'Hint'}
-            icon={showHint ? 'bulb' : 'bulb-outline'}
-            iconColor={showHint ? colors.accentInk : undefined}
-            selected={showHint}
-            onPress={() => {
-              setHintUsed(true);
-              setShowHint((v) => !v);
-            }}
+            label={`Hint, ${hintsLeft} left`}
+            icon={hint ? 'bulb' : 'bulb-outline'}
+            iconColor={hint ? colors.hint : undefined}
+            badge={hintsLeft}
+            onPress={showNextHint}
+            disabled={hintsLeft === 0 || hintPlaying}
             style={styles.action}
           />
           {!daily && <Button label="Skip" icon="play-skip-forward" onPress={skip} style={styles.action} />}
@@ -289,6 +359,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: 'transparent',
   },
   opActive: { borderColor: colors.accent, backgroundColor: colors.opActive },
+  opHinted: { borderColor: colors.hint, opacity: 1 },
   opDisabled: { opacity: 0.4 },
   opPressed: { transform: [{ scale: 0.92 }] },
   opText: { color: colors.opText, fontSize: 30, fontWeight: '800' },
@@ -296,8 +367,6 @@ const useStyles = makeStyles((colors) => ({
   messageHidden: { opacity: 0 },
   log: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingVertical: 8, gap: 2 },
   logLine: { color: colors.muted, fontSize: 15, fontVariant: ['tabular-nums'] },
-  hintLine: { color: colors.successInk },
-  hintNote: { color: colors.muted, fontSize: 11, marginTop: 4 },
   actions: { flexDirection: 'row', gap: 10 },
   action: { flex: 1, paddingHorizontal: 0 },
 }));

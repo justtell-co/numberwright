@@ -28,7 +28,7 @@ npx jest src/game      # run one folder or file
 
 | Test file | Covers |
 | --- | --- |
-| `src/game/__tests__/engine-test.ts` | `apply` rules; 150 seeded puzzles per level replayed to prove the stored solution reaches the target within the level's ranges; scoring and hint penalty; seeded RNG; date keys across month, year and leap-day boundaries; **pinned daily puzzles** |
+| `src/game/__tests__/engine-test.ts` | `apply` rules; 150 seeded puzzles per level replayed to prove the stored solution reaches the target within the level's ranges; the hint solver (`solve`: no-solution cases, generated puzzles from the start and after a move, following the plan); scoring and hint penalty; seeded RNG; date keys across month, year and leap-day boundaries; **pinned daily puzzles** |
 | `src/game/__tests__/stats-test.ts` | Practice solves, best times, Skip, daily solves (first solve only, streaks across month and year ends, missed days), streak display |
 | `src/ads/__tests__/adFrequency-test.ts` | The 3-level / 2-minute cap, carry-over, persistence across restarts, unreadable saved data |
 

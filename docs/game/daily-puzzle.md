@@ -18,7 +18,7 @@ generated:
 # Rules
 
 * The timer starts the first time the day's puzzle is opened and keeps running if the player leaves (`daily.startedDate` / `startedAt` in stats).
-* No Skip. Hint is allowed but cuts the score, and the result shows "hint used".
+* No Skip. Hints are allowed (3, like practice) but cut the score, and the result shows "hint used". The hint count is not saved, so leaving and reopening the puzzle starts it at 3 again, along with the tiles.
 * One solve counts per day. It adds to Solved and Score, but not to the practice streak or best times.
 * The daily streak grows by 1 when the previous solve was yesterday. Otherwise it restarts at 1. The home screen shows it as broken once a full day passes without a solve.
 * A new puzzle appears at local midnight. `App.tsx` refreshes its date every 30 s.

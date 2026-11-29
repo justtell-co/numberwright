@@ -49,7 +49,8 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
           <ButtonTerm icon="arrow-undo" name="Undo">Takes back your last move.</ButtonTerm>
           <ButtonTerm icon="refresh" name="Reset">Puts all the tiles back to the start.</ButtonTerm>
           <ButtonTerm icon="bulb-outline" name="Hint">
-            Shows one possible solution, but cuts that puzzle&apos;s score to a quarter. Tap again to hide it.
+            Lights up your next move: the first number, the operator, then the second number. You get 3 per
+            puzzle, and using any cuts that puzzle&apos;s score to a quarter.
           </ButtonTerm>
           <ButtonTerm icon="play-skip-forward" name="Skip">
             Practice only. Gives you a new puzzle and resets your streak.

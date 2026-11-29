@@ -4,7 +4,11 @@ import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 
 /** Game events that get sound and/or haptic feedback. */
-export type FeedbackEvent = 'tap' | 'op' | 'combine' | 'error' | 'undo' | 'win';
+export type FeedbackEvent = 'tap' | 'op' | 'combine' | 'error' | 'undo' | 'win' | HintEvent;
+
+/** The three hint highlights in order (first number, operator, second number), each pitched higher. */
+export type HintEvent = 'hint1' | 'hint2' | 'hint3';
+export const HINT_EVENTS: HintEvent[] = ['hint1', 'hint2', 'hint3'];
 
 export interface FeedbackSettings {
   sound: boolean;
@@ -22,6 +26,9 @@ const SOURCES: Record<FeedbackEvent, number> = {
   error: require('../assets/sounds/error.wav'),
   undo: require('../assets/sounds/undo.wav'),
   win: require('../assets/sounds/win.wav'),
+  hint1: require('../assets/sounds/hint1.wav'),
+  hint2: require('../assets/sounds/hint2.wav'),
+  hint3: require('../assets/sounds/hint3.wav'),
 };
 
 const VOLUME: Record<FeedbackEvent, number> = {
@@ -31,6 +38,9 @@ const VOLUME: Record<FeedbackEvent, number> = {
   error: 0.7,
   undo: 0.5,
   win: 0.9,
+  hint1: 0.6,
+  hint2: 0.6,
+  hint3: 0.6,
 };
 
 let settings: FeedbackSettings = DEFAULT_FEEDBACK;
@@ -68,6 +78,9 @@ function playHaptic(event: FeedbackEvent) {
     case 'tap':
     case 'op':
     case 'undo':
+    case 'hint1':
+    case 'hint2':
+    case 'hint3':
       result = Haptics.selectionAsync();
       break;
     case 'combine':

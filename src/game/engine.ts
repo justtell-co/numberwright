@@ -140,6 +140,58 @@ export function generatePuzzle(difficulty: Difficulty, rng: Rng = Math.random): 
   return { numbers, target: a + b, solution: [{ a, op: '+', b, result: a + b }] };
 }
 
+/** Hints a player can use on one puzzle. */
+export const MAX_HINTS = 3;
+
+function sameStep(x: Step, y: Step): boolean {
+  if (x.op !== y.op || x.result !== y.result) return false;
+  if (x.a === y.a && x.b === y.b) return true;
+  // + and × don't care about order.
+  return (x.op === '+' || x.op === '×') && x.a === y.b && x.b === y.a;
+}
+
+/**
+ * Finds a way to reach `target` from the tiles in `values`, or null if there is none.
+ * Returns [] when a tile already equals the target. Steps from `plan` are tried first, so
+ * the result follows the plan wherever it still works from here (used to keep hints consistent).
+ */
+export function solve(values: number[], target: number, plan: Step[] = []): Step[] | null {
+  if (values.includes(target)) return [];
+  // Tile sets already proven to have no solution; the order of tiles doesn't matter.
+  const dead = new Set<string>();
+
+  const search = (pool: number[]): Step[] | null => {
+    if (pool.length < 2) return null;
+    const key = [...pool].sort((x, y) => x - y).join(',');
+    if (dead.has(key)) return null;
+
+    const moves: { i: number; j: number; step: Step }[] = [];
+    for (let i = 0; i < pool.length; i++) {
+      for (let j = i + 1; j < pool.length; j++) {
+        const [hi, lo] = pool[i] >= pool[j] ? [pool[i], pool[j]] : [pool[j], pool[i]];
+        for (const op of OPS) {
+          // × and ÷ by 1 change nothing, so they never help.
+          if ((op === '×' || op === '÷') && lo === 1) continue;
+          const result = apply(hi, op, lo);
+          if (result !== null) moves.push({ i, j, step: { a: hi, op, b: lo, result } });
+        }
+      }
+    }
+    const inPlan = (s: Step) => plan.some((p) => sameStep(p, s));
+    moves.sort((x, y) => Number(inPlan(y.step)) - Number(inPlan(x.step)));
+
+    for (const { i, j, step } of moves) {
+      if (step.result === target) return [step];
+      const rest = search([...pool.filter((_, k) => k !== i && k !== j), step.result]);
+      if (rest) return [step, ...rest];
+    }
+    dead.add(key);
+    return null;
+  };
+
+  return search(values);
+}
+
 export function formatStep(s: Step): string {
   return `${s.a} ${s.op} ${s.b} = ${s.result}`;
 }
