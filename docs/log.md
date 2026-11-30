@@ -1,5 +1,10 @@
 # Log
 
+## 2026-11-30
+
+* **Update:** Google Play declarations: Data safety now matches the submitted form, whose Play Console export is stored as `store/google-play-data-safety.csv` for re-import.
+* **Update:** Privacy policy: the live policy now has a "Deleting your data" paragraph in section 5, linked as `/privacy#deleting-your-data` for the Play Data safety deletion URL.
+
 ## 2026-11-28
 
 * **Update:** App structure: merging two tiles now animates the first tile sliding into the second.
