@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, Text, View } from 'react-native';
 import { useInterstitialAd } from '../ads/useInterstitialAd';
 import { Button } from '../components/Button';
-import { NumberTile } from '../components/NumberTile';
+import { MergeMotion, NumberTile } from '../components/NumberTile';
 import {
   apply,
   dailyPuzzle,
@@ -33,6 +33,9 @@ interface Props {
 
 /** Time between the hint's highlights: first number, then operator, then second number. */
 const HINT_STEP_MS = 450;
+
+/** How long the first tile takes to slide onto the second when they merge. */
+const MERGE_MS = 220;
 
 /** The move a hint points at, and how many of its three parts are highlighted so far. */
 interface Hint {
@@ -75,6 +78,10 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
   // The route hints follow: the generator's solution, replaced when the player goes another way.
   const [plan, setPlan] = useState<Step[]>(() => puzzle.solution);
   const hintTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Where each tile sits in the grid, for the merge animation.
+  const tilePositions = useRef(new Map<string, { x: number; y: number }>());
+  const [merge, setMerge] = useState<(MergeMotion & { from: string; to: string }) | null>(null);
+  const reduceMotion = useRef(false);
   const [startedAt, setStartedAt] = useState(() => daily?.startedAt ?? Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [won, setWon] = useState<{ seconds: number; score: number } | null>(null);
@@ -105,6 +112,12 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
 
   useEffect(() => stopHintTimers, []);
 
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then((on) => (reduceMotion.current = on), () => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (on) => (reduceMotion.current = on));
+    return () => sub.remove();
+  }, []);
+
   const newPuzzle = useCallback(() => {
     const p = generatePuzzle(difficulty);
     setPuzzle(p);
@@ -124,7 +137,7 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
   }, [difficulty, clearHint]);
 
   const onTilePress = (tile: Tile) => {
-    if (won) return;
+    if (won || merge) return;
     setMessage(null);
     if (!selected || selected === tile.id) {
       feedback('tap');
@@ -145,36 +158,56 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
       return;
     }
     const step: Step = { a: first.value, op, b: tile.value, result };
-    const merged = makeTile(result);
-    const nextTiles = tiles.filter((t) => t.id !== first.id).map((t) => (t.id === tile.id ? merged : t));
-    setHistory((h) => [...h, { tiles, steps }]);
-    setTiles(nextTiles);
-    setSteps((s) => [...s, step]);
-    setOp(null);
-    setSelected(null);
-    clearHint();
+    // Time the solve from the tap, not from the end of the animation.
+    const elapsed = secondsSince(startedAt);
 
-    if (result !== puzzle.target) {
-      feedback('combine');
-    } else {
-      feedback('win');
-      const elapsed = secondsSince(startedAt);
-      const score = scoreFor(difficulty, elapsed, hintUsed);
-      setWon({ seconds: elapsed, score });
+    const commit = () => {
+      const merged = makeTile(result);
+      const nextTiles = tiles.filter((t) => t.id !== first.id).map((t) => (t.id === tile.id ? merged : t));
+      setMerge(null);
+      setHistory((h) => [...h, { tiles, steps }]);
+      setTiles(nextTiles);
+      setSteps((s) => [...s, step]);
+      setOp(null);
       setSelected(null);
-      onSolved({ seconds: elapsed, score, usedHint: hintUsed });
+      clearHint();
+
+      if (result !== puzzle.target) {
+        feedback('combine');
+      } else {
+        feedback('win');
+        const score = scoreFor(difficulty, elapsed, hintUsed);
+        setWon({ seconds: elapsed, score });
+        onSolved({ seconds: elapsed, score, usedHint: hintUsed });
+      }
+    };
+
+    // Slide the first tile onto the second, then swap in the result (which pops in).
+    const from = tilePositions.current.get(first.id);
+    const to = tilePositions.current.get(tile.id);
+    if (reduceMotion.current || !from || !to) {
+      commit();
+      return;
     }
+    const progress = new Animated.Value(0);
+    setMerge({ from: first.id, to: tile.id, progress, dx: to.x - from.x, dy: to.y - from.y });
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: MERGE_MS,
+      easing: Easing.in(Easing.quad),
+      useNativeDriver: true,
+    }).start(commit);
   };
 
   const onOpPress = (o: Op) => {
-    if (won || !selected) return;
+    if (won || merge || !selected) return;
     feedback('op');
     setOp(op === o ? null : o);
   };
 
   const undo = () => {
     const prev = history[history.length - 1];
-    if (!prev || won) return;
+    if (!prev || won || merge) return;
     feedback('undo');
     clearHint();
     setTiles(prev.tiles);
@@ -186,7 +219,7 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
   };
 
   const reset = () => {
-    if (won || history.length === 0) return;
+    if (won || merge || history.length === 0) return;
     feedback('undo');
     clearHint();
     const first = history[0];
@@ -202,7 +235,7 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
 
   /** Highlights the next move toward the target: first number, operator, second number. */
   const showNextHint = () => {
-    if (won || hintsLeft === 0 || hintPlaying) return;
+    if (won || merge || hintsLeft === 0 || hintPlaying) return;
     const path = solve(
       tiles.map((t) => t.value),
       puzzle.target,
@@ -235,6 +268,7 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
   };
 
   const skip = () => {
+    if (merge) return;
     onSkip();
     newPuzzle();
   };
@@ -266,6 +300,9 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
             isTarget={t.value === puzzle.target}
             hinted={!!hint && (t.id === hint.a || (hint.shown === 3 && t.id === hint.b))}
             onPress={() => onTilePress(t)}
+            moving={merge?.from === t.id ? merge : undefined}
+            absorbing={merge?.to === t.id ? merge.progress : undefined}
+            onLayout={(e) => tilePositions.current.set(t.id, { x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
           />
         ))}
       </View>
