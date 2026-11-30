@@ -2,6 +2,7 @@
 
 ## 2026-11-28
 
+* **Update:** App structure: merging two tiles now animates the first tile sliding into the second.
 * **Update:** Rules and scoring: Hint now highlights only the next move (number, operator, number) with rising chimes, 3 per puzzle, solved from the current board. Daily puzzle, Sound and haptics, App structure, Theming, Generated assets and Testing updated to match.
 * **Update:** App structure: the game screen's Undo, Reset, Hint and Skip buttons are now icons.
 * **Creation:** Testing and CI: Jest unit tests and the GitHub Actions workflow.

@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, Text } from 'react-native';
+import { Animated, LayoutChangeEvent, Pressable, Text } from 'react-native';
 import { makeStyles } from '../theme';
+
+/** Drives a merge: the moving tile slides by (dx, dy) onto the other as `progress` goes 0 → 1. */
+export interface MergeMotion {
+  progress: Animated.Value;
+  dx: number;
+  dy: number;
+}
 
 interface Props {
   value: number;
@@ -9,9 +16,14 @@ interface Props {
   /** Outlined (with a small pop) while a hint points at this tile. */
   hinted?: boolean;
   onPress: () => void;
+  /** Set on the first tile of a merge: it slides onto the second and shrinks into it. */
+  moving?: MergeMotion;
+  /** Set on the second tile of a merge: it swells slightly as the first arrives. */
+  absorbing?: Animated.Value;
+  onLayout?: (e: LayoutChangeEvent) => void;
 }
 
-export function NumberTile({ value, selected, isTarget, hinted, onPress }: Props) {
+export function NumberTile({ value, selected, isTarget, hinted, onPress, moving, absorbing, onLayout }: Props) {
   const styles = useStyles();
   const [scale] = useState(() => new Animated.Value(0.6));
 
@@ -29,7 +41,27 @@ export function NumberTile({ value, selected, isTarget, hinted, onPress }: Props
   }, [hinted, scale]);
 
   return (
-    <Animated.View style={{ transform: [{ scale }] }}>
+    <Animated.View
+      onLayout={onLayout}
+      style={[
+        {
+          transform: [
+            { translateX: moving ? moving.progress.interpolate({ inputRange: [0, 1], outputRange: [0, moving.dx] }) : 0 },
+            { translateY: moving ? moving.progress.interpolate({ inputRange: [0, 1], outputRange: [0, moving.dy] }) : 0 },
+            { scale },
+            {
+              scale: moving
+                ? moving.progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.7] })
+                : absorbing
+                  ? absorbing.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] })
+                  : 1,
+            },
+          ],
+        },
+        // Draw the moving tile above its neighbours.
+        moving && { zIndex: 1 },
+      ]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Number ${value}`}
