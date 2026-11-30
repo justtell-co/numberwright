@@ -67,7 +67,7 @@ generated:
 | `eas.json` | `build/eas-build.md` |
 | `scripts/make-icons.py`, `assets/` | `build/generated-assets.md` |
 | Tests, `jest.setup.ts`, `.github/workflows/` | `build/testing.md` |
-| New SDK that collects data | the three `store/` privacy pages, and tell the user the live privacy policy needs updating |
+| New SDK that collects data | the three `store/` privacy pages and `store/google-play-data-safety.csv` (the Play Console Data safety export; the user re-imports it), and tell the user the live privacy policy needs updating |
 
 ## Project layout
 
