@@ -32,6 +32,8 @@ yarn-error.*
 
 # local env files
 .env*.local
+# Real AdMob IDs for store builds (scripts/release-android.js)
+.env.release
 
 # typescript
 *.tsbuildinfo

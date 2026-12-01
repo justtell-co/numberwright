@@ -25,7 +25,7 @@ Publisher: JustTell. App ID on both platforms: `co.justtell.numberwright`.
 | Sound and haptics | `expo-audio`, `expo-haptics` |
 | Icons | `@expo/vector-icons` (Ionicons) |
 | Ads | `react-native-google-mobile-ads` (AdMob + Google UMP consent) |
-| Builds | Local Gradle builds on Windows, or EAS Build |
+| Builds | Local only: Gradle on Windows or the Mac, Xcode on the Mac. No EAS |
 
 # Repository layout
 
@@ -40,7 +40,7 @@ Publisher: JustTell. App ID on both platforms: `co.justtell.numberwright`.
 | `src/screens/` | `HomeScreen`, `GameScreen`, `SettingsScreen`, `HelpScreen` |
 | `src/components/` | `Button`, `NumberTile`, `ScreenHeader` |
 | `app.config.ts` | Expo config (replaces `app.json`) |
-| `eas.json` | EAS build profiles |
+| `scripts/release-android.js` | Signed Play bundle (`npm run release:android`) |
 | `plugins/` | Local config plugins (`withAndroidCmakeVersion`) |
 | `scripts/` | Asset generators: `make-sounds.py`, `make-icons.py` |
 | `assets/` | Icons and sounds (generated; edit the scripts, not the files) |

@@ -39,6 +39,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
+    "release:android": "node scripts/release-android.js",
     "docs:check": "node scripts/check-docs.js",
     "test": "jest",
     "test:watch": "jest --watchAll"
