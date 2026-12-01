@@ -57,7 +57,7 @@ src/theme.ts               light/dark palettes and makeStyles
 src/ads/                   AdMob interstitials, consent, frequency cap
 src/screens/               HomeScreen, GameScreen, SettingsScreen, HelpScreen
 src/components/            Button, NumberTile, ScreenHeader
-app.config.ts, eas.json    app config and EAS build profiles
+app.config.ts              app config (IDs, version numbers, plugins)
 plugins/, scripts/         config plugins and asset generators
 ```
 

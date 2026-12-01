@@ -21,6 +21,7 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 npm run docs:check          # validate the docs/ bundle
 npm test                    # Jest unit tests (jest-expo)
+npm run release:android     # signed Play bundle (needs the upload key and .env.release)
 ```
 
 Run lint, typecheck, `npm run docs:check` and `npm test` before declaring any task done; CI (`.github/workflows/ci.yml`) runs all four on every PR. Add or update tests in `__tests__/` (`<module>-test.ts`) when you change game, stats or ad-cap logic. Keep stats updates as pure functions in `src/game/stats.ts` so they stay testable.
@@ -64,7 +65,7 @@ generated:
 | `src/feedback.ts`, `scripts/make-sounds.py` | `architecture/feedback.md` |
 | `src/ads/*` | `ads/*`, and if data collection changes: `store/google-play-declarations.md`, `store/app-store-privacy.md`, `store/privacy-policy.md` |
 | `app.config.ts`, `plugins/*`, permissions | `build/app-config.md` (permissions also: `store/google-play-declarations.md`) |
-| `eas.json` | `build/eas-build.md` |
+| `scripts/release-android.js`, `.env.release.example`, signing, version numbers | `build/release-build.md` |
 | `scripts/make-icons.py`, `assets/` | `build/generated-assets.md` |
 | Tests, `jest.setup.ts`, `.github/workflows/` | `build/testing.md` |
 | New SDK that collects data | the three `store/` privacy pages and `store/google-play-data-safety.csv` (the Play Console Data safety export; the user re-imports it), and tell the user the live privacy policy needs updating |
@@ -80,13 +81,12 @@ generated:
 - `src/ads/` — AdMob. Never import `react-native-google-mobile-ads` directly (it crashes Expo Go and web at import); use `getGoogleMobileAds()`.
 - The app currently uses simple state-based screen switching. If real navigation is needed, adopt **Expo Router** (routes in `src/app/`).
 
-## Building with EAS
+## Release builds (local, no EAS)
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+This project deliberately does not use EAS. Store builds are made locally: `npm run release:android` produces the signed `.aab` (Windows PC or Mac), and iOS is archived in Xcode on the Mac. The Android upload key lives outside the repo and is referenced from `~/.gradle/gradle.properties`; real AdMob IDs live in the git-ignored `.env.release`. Never commit either, never add `eas.json` or EAS commands unless the user decides to move to EAS, and raise `android.versionCode` / `ios.buildNumber` in `app.config.ts` for each store upload. See `docs/build/release-build.md`.
 
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.config.ts` and config plugins (local ones in `plugins/`).
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:android` (or `npx expo run:ios` on the Mac).
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
