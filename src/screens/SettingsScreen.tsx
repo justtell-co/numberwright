@@ -1,7 +1,13 @@
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { initializeAds, isPrivacyOptionsRequired, showAdPrivacyOptions } from '../ads/adInitialization';
+import {
+  consentDebug,
+  initializeAds,
+  isPrivacyOptionsRequired,
+  resetAdConsentForTesting,
+  showAdPrivacyOptions,
+} from '../ads/adInitialization';
 import { ScreenHeader } from '../components/ScreenHeader';
 import type { FeedbackSettings } from '../feedback';
 import { makeStyles, ThemePreference, useColors } from '../theme';
@@ -38,6 +44,11 @@ export function SettingsScreen({ feedbackSettings, onChangeFeedback, themePrefer
       active = false;
     };
   }, []);
+
+  // Development builds with the consent debug switch on (see src/ads/consentDebug.ts).
+  const resetConsent = () => {
+    resetAdConsentForTesting().then(() => setShowAdPrivacy(isPrivacyOptionsRequired()));
+  };
 
   return (
     <View style={styles.container}>
@@ -95,6 +106,18 @@ export function SettingsScreen({ feedbackSettings, onChangeFeedback, themePrefer
             </>
           )}
         </View>
+
+        {__DEV__ && consentDebug && (
+          <>
+            <Text style={styles.sectionLabel}>DEVELOPER</Text>
+            <View style={styles.group}>
+              <ActionRow label="Reset ad consent" onPress={resetConsent} />
+            </View>
+            <Text style={styles.note}>
+              Consent debug geography: {consentDebug.geography}. Development builds only.
+            </Text>
+          </>
+        )}
 
         {APP_VERSION && <Text style={styles.version}>Numberwright v{APP_VERSION}</Text>}
       </ScrollView>

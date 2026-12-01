@@ -2,6 +2,8 @@
 
 ## 2026-11-30
 
+* **Update:** Consent and SDK initialization: development builds have a consent debug switch (`EXPO_PUBLIC_ADS_DEBUG_GEOGRAPHY` in `.env.development.local`) and a Settings → Developer → Reset ad consent row.
+* **Update:** App structure and Testing: the Developer section in Settings and `consentDebug-test.ts`.
 * **Update:** Google Play declarations: Data safety now matches the submitted form, whose Play Console export is stored as `store/google-play-data-safety.csv` for re-import.
 * **Update:** Privacy policy: the live policy now has a "Deleting your data" paragraph in section 5, linked as `/privacy#deleting-your-data` for the Play Data safety deletion URL.
 

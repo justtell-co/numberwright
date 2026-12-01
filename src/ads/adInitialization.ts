@@ -1,5 +1,16 @@
 import { Platform } from 'react-native';
+import { readConsentDebugSettings } from './consentDebug';
 import { getGoogleMobileAds } from './googleMobileAds';
+
+/**
+ * Development builds only: pretend to be in the EEA (or a US state) to test the consent form.
+ * See consentDebug.ts. Always null in release builds.
+ */
+export const consentDebug = readConsentDebugSettings(
+  __DEV__,
+  process.env.EXPO_PUBLIC_ADS_DEBUG_GEOGRAPHY,
+  process.env.EXPO_PUBLIC_ADS_TEST_DEVICE_IDS,
+);
 
 let initialization: Promise<void> | null = null;
 let adsAllowed = false;
@@ -42,6 +53,21 @@ export async function showAdPrivacyOptions(): Promise<void> {
   }
 }
 
+/**
+ * Development builds only: forgets the stored consent and runs the startup sequence again, so the
+ * consent form shows as it would on a first launch. Settings offers it while consentDebug is set.
+ */
+export async function resetAdConsentForTesting(): Promise<void> {
+  if (!__DEV__) return;
+  const ads = getGoogleMobileAds();
+  if (!ads) return;
+  ads.AdsConsent.reset();
+  adsAllowed = false;
+  privacyOptionsRequired = false;
+  initialization = runInitialization();
+  return initialization;
+}
+
 async function runInitialization(): Promise<void> {
   if (Platform.OS === 'web') return;
   const ads = getGoogleMobileAds();
@@ -50,7 +76,14 @@ async function runInitialization(): Promise<void> {
   // 1. Consent. In the EEA, UK and other regulated regions, this shows Google's consent form the
   //    first time (and whenever consent needs renewing) before any ad is requested.
   try {
-    await ads.AdsConsent.requestInfoUpdate();
+    await ads.AdsConsent.requestInfoUpdate(
+      consentDebug
+        ? {
+            debugGeography: ads.AdsConsentDebugGeography[consentDebug.geography],
+            testDeviceIdentifiers: consentDebug.testDeviceIds,
+          }
+        : undefined,
+    );
     await ads.AdsConsent.loadAndShowConsentFormIfRequired();
   } catch (error) {
     // Usually offline. Consent from an earlier session (if any) still applies below.
