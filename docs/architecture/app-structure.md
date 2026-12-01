@@ -36,7 +36,7 @@ On startup it also calls `initializeAds()` (see [Consent and SDK initialization]
 | --- | --- | --- |
 | Home | `src/screens/HomeScreen.tsx` | Title, help (?) and settings (gear) icons, daily puzzle card, practice levels with best times, stats row |
 | Game | `src/screens/GameScreen.tsx` | Target, tiles, operators, move log, and icon buttons for Undo (`arrow-undo`), Reset (`refresh`), Hint (`bulb-outline`, with a badge showing the hints left, filled while a hint is showing) and Skip (`play-skip-forward`). A hint outlines the next move's tiles and operator in the `hint` color. When two tiles merge, the first slides onto the second and shrinks into it over `MERGE_MS` (220 ms) while the second swells slightly. Then the result tile pops in at the second tile's place. Input is ignored during the slide, the solve time is taken at the tap, and the animation is skipped when the device's Reduce motion setting is on. "Next puzzle" goes through the interstitial hook |
-| Settings | `src/screens/SettingsScreen.tsx` | Appearance, Sound/Haptics switches, Contact us and Privacy policy links, Ad privacy choices (when required), app version |
+| Settings | `src/screens/SettingsScreen.tsx` | Appearance, Sound/Haptics switches, Contact us and Privacy policy links, Ad privacy choices (when required), app version; in development builds with the consent debug switch on, a Developer section with Reset ad consent ([Consent](/ads/consent.md)) |
 | Help | `src/screens/HelpScreen.tsx` | Full how-to-play guide. Its numbers mirror `src/game/engine.ts` |
 
 Shared components: `Button` (text, or an Ionicons `icon` with the label kept for screen readers), `NumberTile` (animated tile) and `ScreenHeader` (the "‹ Menu" header used by Settings and Help).

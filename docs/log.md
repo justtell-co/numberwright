@@ -4,6 +4,8 @@
 
 * **Creation:** Google Play store listing: app name, short and full description, category, graphics and screenshots for the main store listing.
 * **Update:** Generated assets: `make-icons.py` also writes the Play icon and feature graphic to `store/google-play/`; new `store-screenshot.py` captures phone screenshots at 1080×1920 (9:16).
+* **Update:** Consent and SDK initialization: development builds have a consent debug switch (`EXPO_PUBLIC_ADS_DEBUG_GEOGRAPHY` in `.env.development.local`) and a Settings → Developer → Reset ad consent row.
+* **Update:** App structure and Testing: the Developer section in Settings and `consentDebug-test.ts`.
 * **Creation:** Release builds: local signed builds with no EAS; upload key in Gradle properties, real AdMob IDs in `.env.release`, `npm run release:android`.
 * **Deletion:** EAS builds: `eas.json` removed. App config, Android builds on Windows, Local development, AdMob integration, Overview, App Store privacy and the release checklist updated to match.
 * **Update:** Google Play declarations: Data safety now matches the submitted form, whose Play Console export is stored as `store/google-play-data-safety.csv` for re-import.
