@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-01
+
+* **Update:** Release builds: `npm run release:android` copies the bundle to `dist/` and then regenerates `android/` with Google's test AdMob IDs, also when the build fails.
+
 ## 2026-11-30
 
 * **Creation:** Google Play store listing: app name, short and full description, category, graphics and screenshots for the main store listing.

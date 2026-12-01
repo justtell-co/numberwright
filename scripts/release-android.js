@@ -9,7 +9,10 @@
  *    .env.development / .env.production variants), so everyday and test builds keep test ads.
  * 2. Checks the upload key is configured in Gradle properties (see plugins/withAndroidReleaseSigning.js).
  * 3. Runs a clean prebuild and `gradlew bundleRelease` with those IDs in the environment.
- * 4. Confirms the bundle is signed with the upload key, not the debug key, and prints its path.
+ * 4. Confirms the bundle is signed with the upload key, not the debug key, and copies it to
+ *    dist/numberwright-<version>-<versionCode>.aab.
+ * 5. Runs a clean prebuild again without the real IDs, so android/ goes back to test ads and later
+ *    development builds can't serve real ads. This also runs if the Gradle build fails.
  *
  * Bump android.versionCode in app.config.ts before each upload; Play rejects a repeated number.
  */
@@ -24,10 +27,31 @@ const REQUIRED = ['ADMOB_ANDROID_APP_ID', 'EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIA
 const SIGNING_PREFIX = 'NUMBERWRIGHT_UPLOAD';
 const GOOGLE_SAMPLE_PUBLISHER = 'ca-app-pub-3940256099942544';
 const AAB = path.join(ROOT, 'android', 'app', 'build', 'outputs', 'bundle', 'release', 'app-release.aab');
+const DIST = path.join(ROOT, 'dist');
+const PREBUILD = ['expo', 'prebuild', '--platform', 'android', '--clean'];
+
+// Set once android/ holds the real IDs; fail() then puts the test IDs back before exiting.
+let restoreEnv = null;
 
 function fail(message) {
   console.error(`\nrelease:android: ${message}\n`);
+  if (restoreEnv) restoreTestIds();
   process.exit(1);
+}
+
+/** Regenerates android/ without the real AdMob IDs, so app.config.ts falls back to Google's test IDs. */
+function restoreTestIds() {
+  const env = restoreEnv;
+  restoreEnv = null;
+  console.log(`\n> npx ${PREBUILD.join(' ')}   (back to test ad IDs)`);
+  const result = spawnSync('npx', PREBUILD, { cwd: ROOT, env, stdio: 'inherit', shell: process.platform === 'win32' });
+  if (result.status !== 0) {
+    console.error(
+      '\nrelease:android: could not regenerate android/ with test IDs, so it still has the real AdMob app ID.\n' +
+        `Run \`npx ${PREBUILD.join(' ')}\` before the next development build.\n`,
+    );
+    process.exitCode = 1;
+  }
 }
 
 /** Minimal KEY=value parser (also used for gradle.properties); ignores blanks and # comments. */
@@ -75,7 +99,9 @@ if (!fs.existsSync(storeFile)) fail(`The upload keystore ${storeFile} does not e
 // and app.config.ts rejects any placeholder it sees.
 const filled = Object.fromEntries(Object.entries(releaseEnv).filter(([, v]) => v && !v.startsWith('REPLACE_WITH_')));
 const env = { ...process.env, ...filled };
-run('npx', ['expo', 'prebuild', '--platform', 'android', '--clean'], { cwd: ROOT, env });
+// The restore prebuild drops every .env.release key, even ones the shell exported itself.
+restoreEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !(key in releaseEnv)));
+run('npx', PREBUILD, { cwd: ROOT, env });
 // Full path: Windows doesn't always search the working directory for commands.
 const gradlew = path.join(ROOT, 'android', process.platform === 'win32' ? 'gradlew.bat' : 'gradlew');
 // --no-daemon: a running daemon could have been started without these environment variables.
@@ -90,13 +116,22 @@ const sha256 = certText.match(/SHA256:\s*([0-9A-F:]+)/);
 
 const versionCode = spawnSync('npx', ['expo', 'config', '--json'], { cwd: ROOT, env, encoding: 'utf8', shell: process.platform === 'win32' });
 let version = '';
+let fileName = 'numberwright-release.aab';
 try {
   const cfg = JSON.parse(versionCode.stdout);
   version = ` (version ${cfg.version}, versionCode ${cfg.android?.versionCode})`;
+  fileName = `numberwright-${cfg.version}-${cfg.android?.versionCode}.aab`;
 } catch {
-  // Version is informational only.
+  // The version only names the file.
 }
 
-console.log(`\nSigned bundle${version}:\n  ${AAB}`);
+// 5. Keep the bundle, then put android/ back on test IDs (the clean prebuild deletes android/app/build).
+fs.mkdirSync(DIST, { recursive: true });
+const output = path.join(DIST, fileName);
+fs.copyFileSync(AAB, output);
+restoreTestIds();
+
+console.log(`\nSigned bundle${version}:\n  ${output}`);
 if (sha256) console.log(`Upload key SHA-256: ${sha256[1]}`);
+console.log('android/ has been regenerated with test ad IDs.');
 console.log('Upload it in Play Console (Test and release → Testing → Internal testing → Create new release).\n');

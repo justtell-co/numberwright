@@ -65,10 +65,12 @@ Copy `.env.release.example` to `.env.release` and replace the placeholders with 
 2. Run `npm run release:android`. The script:
    * refuses to run without `.env.release`, with placeholders or Google's test IDs in it, or without the upload key properties
    * runs `npx expo prebuild --platform android --clean` and `gradlew bundleRelease --no-daemon` with the real IDs
-   * fails if the bundle came out signed with the debug key, and prints the bundle path and the upload key's SHA-256
-3. Upload `android/app/build/outputs/bundle/release/app-release.aab` in Play Console: start with **Testing → Internal testing**, then promote to production.
+   * fails if the bundle came out signed with the debug key, and prints the upload key's SHA-256
+   * copies the bundle to `dist/numberwright-<version>-<versionCode>.aab` (git-ignored)
+   * runs the clean prebuild again without the real IDs, so `android/` goes back to Google's test IDs and the next development build can't serve real ads. This step also runs when the Gradle build fails; if it can't finish, the script says so, and you run `npx expo prebuild --platform android --clean` yourself.
+3. Upload the `.aab` from `dist/` in Play Console: start with **Testing → Internal testing**, then promote to production.
 
-The build takes about 5–6 minutes on the Windows PC. Windows needs the setup in [Android builds on Windows](/build/android-local-build.md).
+The build takes about 6–7 minutes on the Windows PC, including the final prebuild. Windows needs the setup in [Android builds on Windows](/build/android-local-build.md).
 
 **Test builds after this.** With the key configured, local release APKs (`./gradlew assembleRelease`) are also signed with the upload key. A phone that has a debug-signed copy installed needs that copy uninstalled once before `adb install` works.
 
