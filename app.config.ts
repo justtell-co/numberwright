@@ -1,7 +1,8 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-// Google's sample AdMob app IDs. They only ever serve test ads, so they're safe defaults for local
-// and development builds. Real IDs come from the EAS build profile's env (see eas.json).
+// Google's sample AdMob app IDs. They only ever serve test ads, so they're safe defaults for
+// development and test builds. Real IDs come from .env.release, which only
+// scripts/release-android.js reads (see docs/build/release-build.md).
 const TEST_ANDROID_APP_ID = 'ca-app-pub-3940256099942544~3347511713';
 const TEST_IOS_APP_ID = 'ca-app-pub-3940256099942544~1458002511';
 
@@ -13,14 +14,14 @@ const ADMOB_ENV_VARS = [
 ] as const;
 
 /**
- * eas.json's production profile ships with "REPLACE_WITH_..." placeholders. Building with one
- * would produce an app with an invalid AdMob ID, so stop the build with a clear message instead.
+ * .env.release.example ships with "REPLACE_WITH_..." placeholders. Building with one would
+ * produce an app with an invalid AdMob ID, so stop the build with a clear message instead.
  */
 function assertAdMobIdsAreSet(): void {
   for (const name of ADMOB_ENV_VARS) {
     const value = process.env[name];
     if (value?.startsWith('REPLACE_WITH_')) {
-      throw new Error(`${name} is still the placeholder "${value}". Set the real AdMob ID in eas.json before building.`);
+      throw new Error(`${name} is still the placeholder "${value}". Set the real AdMob ID in .env.release before building.`);
     }
   }
 }
@@ -38,11 +39,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     userInterfaceStyle: 'automatic',
     backgroundColor: '#0F1226',
     ios: {
+      // Raise before every App Store upload; it must be higher than the last uploaded build.
+      buildNumber: '1',
       supportsTablet: true,
       bundleIdentifier: 'co.justtell.numberwright',
     },
     android: {
       package: 'co.justtell.numberwright',
+      // Raise before every Google Play upload; Play rejects a versionCode it has already seen.
+      versionCode: 1,
       adaptiveIcon: {
         backgroundColor: '#0F1226',
         foregroundImage: './assets/android-icon-foreground.png',
@@ -70,6 +75,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
       ['./plugins/withAndroidCmakeVersion', { version: '4.1.2' }],
+      // Release builds are signed with the upload key from the user's Gradle properties.
+      './plugins/withAndroidReleaseSigning',
       [
         'expo-build-properties',
         {

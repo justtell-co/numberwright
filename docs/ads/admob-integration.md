@@ -40,7 +40,7 @@ A second tap while an ad is on screen is ignored. The ad's close moves the playe
 | Dev (`__DEV__`) | `TestIds.INTERSTITIAL` always |
 | Release | `EXPO_PUBLIC_ADMOB_IOS_INTERSTITIAL_ID` / `EXPO_PUBLIC_ADMOB_ANDROID_INTERSTITIAL_ID`, falling back to `TestIds.INTERSTITIAL` when unset |
 
-`EXPO_PUBLIC_*` values are inlined into the JS bundle at build time. They come from the EAS profile `env` (see [EAS builds](/build/eas-build.md)). The AdMob **app** IDs are native config, set in [App config](/build/app-config.md).
+`EXPO_PUBLIC_*` values are inlined into the JS bundle at build time. For store builds they come from `.env.release` via `npm run release:android` (see [Release builds](/build/release-build.md)). Other builds leave them unset and fall back to test ads. The AdMob **app** IDs are native config, set in [App config](/build/app-config.md).
 
 # Release-build note
 

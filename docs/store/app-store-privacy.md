@@ -14,7 +14,7 @@ generated:
 
 1. **App Tracking Transparency:** `npx expo install expo-tracking-transparency`, set a `userTrackingUsageDescription` (on its config plugin, or the `react-native-google-mobile-ads` plugin option of the same name), then call `requestTrackingPermissionsAsync()` at the hook point in `src/ads/adInitialization.ts`, before the SDK initializes. See [Consent](/ads/consent.md).
 2. **SKAdNetwork IDs:** add Google's current list through the ads plugin's `skAdNetworkItems` option in `app.config.ts`.
-3. **Real iOS AdMob IDs** in `eas.json` → production. See [EAS builds](/build/eas-build.md).
+3. **Real iOS AdMob IDs** in `.env.release`. See [Release builds](/build/release-build.md).
 
 # App Store Connect → App Privacy
 

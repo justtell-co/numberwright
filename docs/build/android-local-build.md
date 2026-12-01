@@ -20,7 +20,7 @@ generated:
 
 # Why
 
-The New Architecture native build creates object-file paths of about 316 characters. That's over Windows' 260 limit. The Android Gradle Plugin's default CMake (3.22.1) bundles ninja 1.10.2, which can't use long paths even with the registry setting. CMake 4.1.2 bundles ninja 1.12.1, which can. `plugins/withAndroidCmakeVersion.js` pins the app's CMake version in the generated `app/build.gradle`. It only applies when prebuilding on Windows, so EAS and macOS/Linux keep the default.
+The New Architecture native build creates object-file paths of about 316 characters. That's over Windows' 260 limit. The Android Gradle Plugin's default CMake (3.22.1) bundles ninja 1.10.2, which can't use long paths even with the registry setting. CMake 4.1.2 bundles ninja 1.12.1, which can. `plugins/withAndroidCmakeVersion.js` pins the app's CMake version in the generated `app/build.gradle`. It only applies when prebuilding on Windows, so builds on macOS and Linux keep the default.
 
 The symptom without the fix: `ninja: error: mkdir(...): No such file or directory` in `:app:buildCMakeRelWithDebInfo`.
 

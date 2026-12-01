@@ -2,6 +2,8 @@
 
 ## 2026-11-30
 
+* **Creation:** Release builds: local signed builds with no EAS; upload key in Gradle properties, real AdMob IDs in `.env.release`, `npm run release:android`.
+* **Deletion:** EAS builds: `eas.json` removed. App config, Android builds on Windows, Local development, AdMob integration, Overview, App Store privacy and the release checklist updated to match.
 * **Update:** Google Play declarations: Data safety now matches the submitted form, whose Play Console export is stored as `store/google-play-data-safety.csv` for re-import.
 * **Update:** Privacy policy: the live policy now has a "Deleting your data" paragraph in section 5, linked as `/privacy#deleting-your-data` for the Play Data safety deletion URL.
 
