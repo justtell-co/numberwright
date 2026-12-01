@@ -28,13 +28,19 @@ Turning on AdMob's **US state regulations** message (AdMob console → Privacy &
 
 # Testing the consent form outside Europe
 
-Pass debug settings to `requestInfoUpdate` in a dev build only:
+Development builds have a debug switch (`src/ads/consentDebug.ts`) that makes UMP behave as if the phone were in a regulated region. It changes no code and can't reach a store build.
 
-```ts
-await ads.AdsConsent.requestInfoUpdate({
-  debugGeography: ads.AdsConsentDebugGeography.EEA,
-  testDeviceIdentifiers: ['<hashed id from the "UserMessagingPlatform" logcat line>'],
-});
+1. Create `.env.development.local` in the repo root (git-ignored):
+
+```bash
+EXPO_PUBLIC_ADS_DEBUG_GEOGRAPHY=EEA
+EXPO_PUBLIC_ADS_TEST_DEVICE_IDS=
 ```
 
-Call `AdsConsent.reset()` to see the form again. Remove both before release.
+   `EEA` shows the GDPR form. `US_STATE` acts as a regulated US state (needs AdMob's US state regulations message), and `OTHER` acts as a region with no regulation.
+2. Restart `npx expo start` and open the app on the phone. UMP honours the debug geography only for test devices, so on a physical phone find the line from `UserMessagingPlatform` in `adb logcat` that gives the hashed device ID, put it in `EXPO_PUBLIC_ADS_TEST_DEVICE_IDS` (comma-separated for several phones), and restart again. Emulators are test devices automatically.
+3. The form appears at startup. **Settings → Developer → Reset ad consent** forgets the answer and runs the startup sequence again, so the form shows again; **Ad privacy choices** appears once consent is required.
+
+Development builds use Google's test app ID, so this shows Google's sample form, not our own message. To see our message, use the internal test build with a VPN to an EU country and clear the app's storage first.
+
+**Why it can't reach a release.** `.env.development.local` is loaded only when `NODE_ENV` is `development`, so `npm run release:android` never inlines it. `readConsentDebugSettings` also returns null whenever `__DEV__` is false, and the Developer section and `resetAdConsentForTesting()` check `__DEV__` too. Tests: `src/ads/__tests__/consentDebug-test.ts`.
