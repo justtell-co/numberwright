@@ -13,5 +13,5 @@ description: How the Numberwright puzzle app works, how to build and release it,
 * [Architecture](/architecture/) - App structure, screens, theming, persistence, sound and haptics.
 * [Game](/game/) - Puzzle rules, generation, scoring and the daily puzzle.
 * [Ads](/ads/) - AdMob interstitials, consent (GDPR/UMP) and frequency capping.
-* [Build](/build/) - Local development, app config, Android builds on Windows, EAS builds and generated assets.
+* [Build](/build/) - Local development, app config, Android builds on Windows, signed release builds and generated assets.
 * [Store](/store/) - Google Play declarations, App Store privacy labels, the privacy policy and the release checklist.

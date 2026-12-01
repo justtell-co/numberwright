@@ -28,7 +28,7 @@ Run lint, typecheck, `npm run docs:check` and `npm test` before declaring a task
 # Expo Go or a development build
 
 * **Expo Go** works for everything except ads. The AdMob native module isn't in Expo Go, so ads are skipped there automatically.
-* **Development build** (`npx expo run:android`, or `eas build --profile development`) includes every native module, including ads. It uses `expo-dev-client`. You need it after adding any library with native code.
+* **Development build** (`npx expo run:android`, or `npx expo run:ios` on the Mac) includes every native module, including ads. It uses `expo-dev-client`. You need it after adding any library with native code.
 
 # Expo docs
 
