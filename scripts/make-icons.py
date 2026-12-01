@@ -11,6 +11,10 @@ Outputs (in assets/):
   android-icon-monochrome.png  1024x1024, white silhouette for Android 13+ themed icons.
   splash-icon.png              1024x1024, transparent tiles.
   favicon.png                  48x48, for web.
+
+And the Google Play listing graphics (in store/google-play/):
+  icon-512.png                 512x512, opaque. Play's hi-res icon.
+  feature-graphic.png          1024x500, opaque. Play's feature graphic.
 """
 import math
 import struct
@@ -18,6 +22,7 @@ import zlib
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "assets"
+STORE = OUT.parent / "store" / "google-play"
 
 # Colors from src/theme.ts (dark palette).
 BG = "#0F1226"
@@ -106,19 +111,21 @@ def tile_layout(size, extent):
 
 
 class Canvas:
-    def __init__(self, size, background=None):
-        self.size = size
-        self.px = [0.0] * (size * size * 4)
+    def __init__(self, size, background=None, height=None):
+        """A size x size canvas, or size x height when height is given."""
+        self.size = size  # width
+        self.height = height or size
+        self.px = [0.0] * (size * self.height * 4)
         if background:
             r, g, b = rgb(background)
-            for i in range(size * size):
+            for i in range(size * self.height):
                 self.px[i * 4 : i * 4 + 4] = [r, g, b, 1.0]
 
     def _cover(self, shape):
         """Yields (pixel index, coverage 0..1) for pixels the shape touches."""
         sdf, (x0, y0, x1, y1) = shape
         n = self.size
-        for y in range(max(0, int(y0) - 2), min(n, int(math.ceil(y1)) + 2)):
+        for y in range(max(0, int(y0) - 2), min(self.height, int(math.ceil(y1)) + 2)):
             for x in range(max(0, int(x0) - 2), min(n, int(math.ceil(x1)) + 2)):
                 c = 0.5 - sdf(x + 0.5, y + 0.5)
                 if c > 0:
@@ -145,8 +152,9 @@ class Canvas:
     def save(self, path, opaque=False):
         n = self.size
         channels = 3 if opaque else 4
+        h = self.height
         raw = bytearray()
-        for y in range(n):
+        for y in range(h):
             raw.append(0)  # PNG filter type: none
             row = self.px[y * n * 4 : (y + 1) * n * 4]
             for x in range(n):
@@ -159,11 +167,12 @@ class Canvas:
 
         color_type = 2 if opaque else 6
         png = b"\x89PNG\r\n\x1a\n"
-        png += chunk(b"IHDR", struct.pack(">IIBBBBB", n, n, 8, color_type, 0, 0, 0))
+        png += chunk(b"IHDR", struct.pack(">IIBBBBB", n, h, 8, color_type, 0, 0, 0))
         png += chunk(b"IDAT", zlib.compress(bytes(raw), 9))
         png += chunk(b"IEND", b"")
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(png)
-        print(f"wrote {path.relative_to(OUT.parent)} ({n}x{n})")
+        print(f"wrote {path.relative_to(OUT.parent)} ({n}x{h})")
 
 
 def draw_tiles(canvas, extent, monochrome=False):
@@ -178,7 +187,47 @@ def draw_tiles(canvas, extent, monochrome=False):
                 canvas.fill(part, glyph_color)
 
 
+def mix(a, b, t):
+    """Hex color t of the way from a to b."""
+    ca, cb = rgb(a), rgb(b)
+    return "#" + "".join(f"{round((x + (y - x) * t) * 255):02X}" for x, y in zip(ca, cb))
+
+
+def draw_tile(canvas, cx, cy, side, op, tile_color, glyph_color):
+    canvas.fill(round_box(cx, cy, side / 2, side * 0.22), tile_color)
+    for part in glyph(op, cx, cy, side):
+        canvas.fill(part, glyph_color)
+
+
+def store_assets():
+    """Google Play listing graphics (store/google-play/). Both opaque: Play rejects alpha in the
+    feature graphic and masks the icon itself."""
+    # Hi-res icon: the same design as icon.png at 512x512.
+    icon = Canvas(512, BG)
+    draw_tiles(icon, 512 * 0.64)
+    icon.save(STORE / "icon-512.png", opaque=True)
+
+    # Feature graphic, 1024x500: the icon's four tiles in a row over faint scattered tiles.
+    # No text: Play shows the app name next to it, and text gets cropped on some surfaces.
+    w, h = 1024, 500
+    fg = Canvas(w, BG, height=h)
+    faint, faint_glyph = mix(BG, TILE, 0.55), mix(BG, TEXT, 0.18)
+    scatter = [  # (cx, cy, side, op), kept clear of the centre row
+        (40, 52, 120, "x"), (190, 470, 96, "+"), (-10, 330, 110, "-"),
+        (1000, 40, 118, "+"), (860, 478, 100, "/"), (1040, 300, 120, "x"),
+        (520, -20, 90, "-"), (620, 520, 84, "x"),
+    ]
+    for cx, cy, side, op in scatter:
+        draw_tile(fg, cx, cy, side, op, faint, faint_glyph)
+    side, gap = 168, 34
+    start = (w - (4 * side + 3 * gap)) / 2 + side / 2
+    for i, (op, tile_color, glyph_color) in enumerate(TILES):
+        draw_tile(fg, start + i * (side + gap), h / 2, side, op, tile_color, glyph_color)
+    fg.save(STORE / "feature-graphic.png", opaque=True)
+
+
 def main():
+    store_assets()
     size = 1024
 
     # Full-bleed icon: the tiles fill most of the square (iOS rounds the corners itself).
