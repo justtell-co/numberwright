@@ -10,10 +10,13 @@ import {
   loadFeedbackSettings,
   saveFeedbackSettings,
 } from './src/feedback';
-import { DAILY_DIFFICULTY, Difficulty, localDateKey } from './src/game/engine';
+import { DAILY_DIFFICULTY, Difficulty, localDateKey, Move } from './src/game/engine';
 import {
   EMPTY_STATS,
   loadStats,
+  recordDailyFailed,
+  recordDailyOpen,
+  recordDailyProgress,
   recordDailySolve,
   recordPracticeSolve,
   recordSkip,
@@ -34,7 +37,7 @@ import {
 
 interface Game {
   difficulty: Difficulty;
-  daily?: { dateKey: string; startedAt: number };
+  daily?: { dateKey: string; startedAt: number; moves: Move[]; undosUsed: number };
 }
 
 export default function App() {
@@ -101,15 +104,26 @@ export default function App() {
   const startDaily = useCallback(() => {
     const dateKey = localDateKey(new Date());
     setToday(dateKey);
-    // The timer counts from the first time today's puzzle was opened, so leaving and
-    // coming back doesn't reset it.
-    const resumed = stats.daily.startedDate === dateKey && stats.daily.startedAt != null;
-    const startedAt = resumed ? stats.daily.startedAt! : Date.now();
-    if (!resumed) {
-      updateStats((s) => ({ ...s, daily: { ...s.daily, startedDate: dateKey, startedAt } }));
-    }
-    setGame({ difficulty: DAILY_DIFFICULTY, daily: { dateKey, startedAt } });
-  }, [stats.daily, updateStats]);
+    // The timer and the board carry on from the first time today's puzzle was opened, so leaving
+    // and coming back resets neither.
+    const opened = recordDailyOpen(stats, dateKey, Date.now());
+    if (opened !== stats) updateStats((s) => recordDailyOpen(s, dateKey, opened.daily.startedAt!));
+    const { startedAt, moves, undosUsed } = opened.daily;
+    setGame({ difficulty: DAILY_DIFFICULTY, daily: { dateKey, startedAt: startedAt!, moves, undosUsed } });
+  }, [stats, updateStats]);
+
+  const onDailyProgress = useCallback(
+    (moves: Move[], undosUsed: number) => {
+      const dateKey = game?.daily?.dateKey;
+      if (dateKey) updateStats((s) => recordDailyProgress(s, dateKey, moves, undosUsed));
+    },
+    [game, updateStats],
+  );
+
+  const onDailyFailed = useCallback(() => {
+    const dateKey = game?.daily?.dateKey;
+    if (dateKey) updateStats((s) => recordDailyFailed(s, dateKey));
+  }, [game, updateStats]);
 
   const onSolved = useCallback(
     ({ seconds, score, usedHint }: { seconds: number; score: number; usedHint: boolean }) => {
@@ -143,6 +157,8 @@ export default function App() {
               difficulty={game.difficulty}
               daily={game.daily}
               onSolved={onSolved}
+              onDailyProgress={onDailyProgress}
+              onDailyFailed={onDailyFailed}
               onSkip={onSkip}
               onExit={exitGame}
             />

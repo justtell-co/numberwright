@@ -38,7 +38,7 @@ Small tiles are 1–10. These values live in `DIFFICULTIES`.
 
 # Hints
 
-The player gets `MAX_HINTS` (3) hints per puzzle. A hint never shows the whole solution. It highlights the next move only, one part at a time, 450 ms apart (`HINT_STEP_MS` in `src/screens/GameScreen.tsx`): the first number, then the operator, then the second number. Each highlight plays a chime a step higher than the last (`hint1`–`hint3`, see [Sound and haptics](/architecture/feedback.md)). The highlights stay until the player makes a move, undoes or resets.
+Hints are for practice puzzles only; the daily puzzle has none (see [Daily puzzle](/game/daily-puzzle.md)). The player gets `MAX_HINTS` (3) hints per puzzle. A hint never shows the whole solution. It highlights the next move only, one part at a time, 450 ms apart (`HINT_STEP_MS` in `src/screens/GameScreen.tsx`): the first number, then the operator, then the second number. Each highlight plays a chime a step higher than the last (`hint1`–`hint3`, see [Sound and haptics](/architecture/feedback.md)). The highlights stay until the player makes a move, undoes or resets.
 
 The move comes from `solve(values, target, plan)` in `src/game/engine.ts`, run on the tiles currently on the board:
 
@@ -52,7 +52,7 @@ The move comes from `solve(values, target, plan)` in `src/game/engine.ts`, run o
 score = base + 2 × max(0, 60 − seconds)     base: Easy 50, Medium 100, Hard 200
 ```
 
-Using any hints, whether one or three, cuts that puzzle's score to a quarter, rounded. Skip (practice only) deals a new puzzle and resets the practice streak. Best times are kept per level.
+Using any hints, whether one or three, cuts that puzzle's score to a quarter, rounded. Undo is unlimited on practice puzzles and limited to one on the daily puzzle, which also has no Reset. Skip (practice only) deals a new puzzle and resets the practice streak. Best times are kept per level.
 
 # Keep in sync
 

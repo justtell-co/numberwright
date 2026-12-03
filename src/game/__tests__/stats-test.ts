@@ -1,6 +1,9 @@
 import {
   currentDailyStreak,
   EMPTY_STATS,
+  recordDailyFailed,
+  recordDailyOpen,
+  recordDailyProgress,
   recordDailySolve,
   recordPracticeSolve,
   recordSkip,
@@ -102,5 +105,40 @@ describe('currentDailyStreak', () => {
 
   it('shows 0 once a whole day passes without a solve', () => {
     expect(currentDailyStreak(daily, '2026-11-30')).toBe(0);
+  });
+});
+
+describe('daily board', () => {
+  const move = { first: 0, op: '+' as const, second: 1 };
+
+  it('starts a clean board and the timer on the first open of a day', () => {
+    const yesterday = recordDailyProgress(recordDailyOpen(EMPTY_STATS, '2026-12-02', 1), '2026-12-02', [move], 1);
+    const s = recordDailyOpen(yesterday, '2026-12-03', 500);
+    expect(s.daily).toMatchObject({ startedDate: '2026-12-03', startedAt: 500, moves: [], undosUsed: 0 });
+  });
+
+  it('keeps the board, undos and timer when the same day is reopened', () => {
+    const s = recordDailyProgress(recordDailyOpen(EMPTY_STATS, '2026-12-03', 500), '2026-12-03', [move], 1);
+    expect(recordDailyOpen(s, '2026-12-03', 900)).toBe(s);
+  });
+
+  it('ignores progress for a day that is not the open one', () => {
+    const s = recordDailyOpen(EMPTY_STATS, '2026-12-03', 500);
+    expect(recordDailyProgress(s, '2026-12-02', [move], 1)).toBe(s);
+  });
+});
+
+describe('recordDailyFailed', () => {
+  it('ends the day and resets the day streak but keeps the best', () => {
+    const solvedYesterday = recordDailySolve(recordDailySolve(EMPTY_STATS, '2026-12-01', solve(60, 100)), '2026-12-02', solve(60, 100));
+    const s = recordDailyFailed(solvedYesterday, '2026-12-03');
+    expect(s.daily).toMatchObject({ lastFailedDate: '2026-12-03', streak: 0, bestStreak: 2 });
+    expect(currentDailyStreak(s.daily, '2026-12-03')).toBe(0);
+    expect(recordDailySolve(s, '2026-12-04', solve(60, 100)).daily.streak).toBe(1);
+  });
+
+  it('does nothing on a day that was already solved', () => {
+    const s = recordDailySolve(EMPTY_STATS, '2026-12-03', solve(60, 100));
+    expect(recordDailyFailed(s, '2026-12-03')).toBe(s);
   });
 });
