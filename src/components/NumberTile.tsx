@@ -21,9 +21,24 @@ interface Props {
   /** Set on the second tile of a merge: it swells slightly as the first arrives. */
   absorbing?: Animated.Value;
   onLayout?: (e: LayoutChangeEvent) => void;
+  /** Width and height in dp; the number scales with it. */
+  size?: number;
 }
 
-export function NumberTile({ value, selected, isTarget, hinted, onPress, moving, absorbing, onLayout }: Props) {
+export const TILE_SIZE = 92;
+
+export function NumberTile({
+  value,
+  selected,
+  isTarget,
+  hinted,
+  onPress,
+  moving,
+  absorbing,
+  onLayout,
+  size = TILE_SIZE,
+}: Props) {
+  const scaleBy = size / TILE_SIZE;
   const styles = useStyles();
   const [scale] = useState(() => new Animated.Value(0.6));
 
@@ -68,6 +83,7 @@ export function NumberTile({ value, selected, isTarget, hinted, onPress, moving,
         onPress={onPress}
         style={({ pressed }) => [
           styles.tile,
+          size !== TILE_SIZE && { width: size, height: size, borderRadius: 20 * scaleBy },
           selected && styles.selected,
           isTarget && styles.target,
           hinted && styles.hinted,
@@ -75,7 +91,11 @@ export function NumberTile({ value, selected, isTarget, hinted, onPress, moving,
         ]}
       >
         <Text
-          style={[styles.text, selected && styles.selectedText, value >= 1000 && styles.small]}
+          style={[
+            styles.text,
+            selected && styles.selectedText,
+            { fontSize: (value >= 1000 ? 24 : 32) * scaleBy },
+          ]}
           numberOfLines={1}
           adjustsFontSizeToFit
         >
@@ -88,8 +108,8 @@ export function NumberTile({ value, selected, isTarget, hinted, onPress, moving,
 
 const useStyles = makeStyles((colors) => ({
   tile: {
-    width: 92,
-    height: 92,
+    width: TILE_SIZE,
+    height: TILE_SIZE,
     borderRadius: 20,
     backgroundColor: colors.surfaceRaised,
     alignItems: 'center',
@@ -102,7 +122,6 @@ const useStyles = makeStyles((colors) => ({
   target: { backgroundColor: colors.success, borderColor: colors.targetBorder },
   hinted: { borderColor: colors.hint },
   pressed: { transform: [{ scale: 0.94 }] },
-  text: { color: colors.text, fontSize: 32, fontWeight: '800' },
+  text: { color: colors.text, fontWeight: '800' },
   selectedText: { color: colors.accentText },
-  small: { fontSize: 24 },
 }));

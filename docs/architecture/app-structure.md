@@ -28,6 +28,8 @@ On Android, the hardware back button returns from Settings or Help to the home s
 | `feedbackSettings` | Sound and haptics on/off. See [Sound and haptics](/architecture/feedback.md) |
 | `themePreference` | System, Light or Dark. See [Theming](/architecture/theming.md) |
 
+It also locks phones to portrait and wraps every screen in a centred column at most 640dp wide. See [Screen sizes and orientation](/architecture/screen-sizes.md).
+
 On startup it also calls `initializeAds()` (see [Consent and SDK initialization](/ads/consent.md)).
 
 # Screens
@@ -39,6 +41,6 @@ On startup it also calls `initializeAds()` (see [Consent and SDK initialization]
 | Settings | `src/screens/SettingsScreen.tsx` | Appearance, Sound/Haptics switches, Contact us and Privacy policy links, Ad privacy choices (when required), app version; in development builds with the consent debug switch on, a Developer section with Reset ad consent ([Consent](/ads/consent.md)) |
 | Help | `src/screens/HelpScreen.tsx` | Full how-to-play guide. Its numbers mirror `src/game/engine.ts` |
 
-Shared components: `Button` (text, or an Ionicons `icon` with the label kept for screen readers), `NumberTile` (animated tile) and `ScreenHeader` (the "‹ Menu" header used by Settings and Help).
+Shared components: `Button` (text, or an Ionicons `icon` with the label kept for screen readers), `NumberTile` (animated tile, 92dp by default, with a `size` prop for larger boards) and `ScreenHeader` (the "‹ Menu" header used by Settings and Help).
 
 When engine rules or numbers change, update `HelpScreen.tsx` and [Rules and scoring](/game/rules-and-scoring.md) to match.

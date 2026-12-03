@@ -89,7 +89,7 @@ This needs the paid Apple Developer account. Do the iOS items in [App Store priv
 
 | Field | In `app.config.ts` | Rule |
 | --- | --- | --- |
-| `version` | `1.0.0` | Shown to players and in Settings |
+| `version` | `1.1.0` (Play: 1.0.0 was versionCode 1) | Shown to players and in Settings |
 | `android.versionCode` | integer | Must go up with every Play upload |
 | `ios.buildNumber` | string | Must go up with every App Store upload of the same `version` |
 
