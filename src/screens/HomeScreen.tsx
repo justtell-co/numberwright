@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Button } from '../components/Button';
 import type { Difficulty } from '../game/engine';
 import { currentDailyStreak, type Stats } from '../game/stats';
+import { useLayout } from '../layout';
 import { makeStyles, useColors } from '../theme';
 
 interface Props {
@@ -24,9 +25,10 @@ const LEVELS: { key: Difficulty; label: string; blurb: string }[] = [
 export function HomeScreen({ stats, today, onStart, onStartDaily, onOpenSettings, onOpenHelp }: Props) {
   const colors = useColors();
   const styles = useStyles();
+  const { roomy } = useLayout();
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
-      <View style={styles.topBar}>
+    <ScrollView style={styles.scroll} contentContainerStyle={[styles.container, roomy && styles.containerRoomy]}>
+      <View style={[styles.topBar, roomy && styles.pushApart]}>
         <Pressable
           onPress={onOpenHelp}
           hitSlop={12}
@@ -67,7 +69,7 @@ export function HomeScreen({ stats, today, onStart, onStartDaily, onOpenSettings
         ))}
       </View>
 
-      <View style={styles.statsRow}>
+      <View style={[styles.statsRow, roomy && styles.pushApart]}>
         <Stat label="Solved" value={stats.solved} />
         <Stat label="Score" value={stats.totalScore} />
         <Stat label="Streak" value={stats.streak} />
@@ -128,6 +130,10 @@ function Stat({ label, value }: { label: string; value: number }) {
 const useStyles = makeStyles((colors) => ({
   scroll: { flex: 1 },
   container: { flexGrow: 1, padding: 24, justifyContent: 'space-between', gap: 24 },
+  // On tall screens the icons stay at the top and the sections group in the middle of the space
+  // below, instead of spreading to the edges: the free space goes after the icons and the stats.
+  containerRoomy: { justifyContent: 'flex-start', gap: 40 },
+  pushApart: { marginBottom: 'auto' },
   topBar: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginBottom: -16 },
   iconButton: { padding: 6, borderRadius: 999 },
   iconPressed: { backgroundColor: colors.surfaceRaised },

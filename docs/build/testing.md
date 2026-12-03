@@ -30,6 +30,7 @@ npx jest src/game      # run one folder or file
 | --- | --- |
 | `src/game/__tests__/engine-test.ts` | `apply` rules; 150 seeded puzzles per level replayed to prove the stored solution reaches the target within the level's ranges; the hint solver (`solve`: no-solution cases, generated puzzles from the start and after a move, following the plan); scoring and hint penalty; `applyMove` and `replayMoves` (restoring a daily board); seeded RNG; date keys across month, year and leap-day boundaries; **pinned daily puzzles** |
 | `src/game/__tests__/stats-test.ts` | Practice solves, best times, Skip, daily solves (first solve only, streaks across month and year ends, missed days), streak display, the daily board (clean on a new day, kept on reopen) and an unsolved day resetting the streak |
+| `src/__tests__/layout-test.ts` | Screen-size rules: phones (portrait lock) below 600dp smallest width, and the larger game board only on tall tablet windows |
 | `src/ads/__tests__/adFrequency-test.ts` | The 3-level / 2-minute cap, carry-over, persistence across restarts, unreadable saved data |
 | `src/ads/__tests__/consentDebug-test.ts` | The consent debug switch: off in release builds and when unset, geography names, unknown values, test device ID list |
 

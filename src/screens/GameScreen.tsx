@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, Text, View } from 'react-native';
 import { useInterstitialAd } from '../ads/useInterstitialAd';
 import { Button } from '../components/Button';
-import { MergeMotion, NumberTile } from '../components/NumberTile';
+import { MergeMotion, NumberTile, TILE_SIZE } from '../components/NumberTile';
 import {
   apply,
   DAILY_UNDOS,
@@ -23,6 +23,7 @@ import {
   Tile,
 } from '../game/engine';
 import { feedback, HINT_EVENTS } from '../feedback';
+import { useLayout } from '../layout';
 import { makeStyles, useColors } from '../theme';
 
 interface Props {
@@ -46,6 +47,12 @@ const HINT_STEP_MS = 450;
 
 /** How long the first tile takes to slide onto the second when they merge. */
 const MERGE_MS = 220;
+
+/** Tile and operator sizes: phones and landscape tablets, and tall screens such as tablets in portrait. */
+const SIZES = {
+  normal: { tile: TILE_SIZE, gap: 14, op: 64, opFont: 30, target: 64 },
+  roomy: { tile: 124, gap: 18, op: 84, opFont: 38, target: 84 },
+};
 
 /** The move a hint points at, and how many of its three parts are highlighted so far. */
 interface Hint {
@@ -94,6 +101,11 @@ function formatDateKey(dateKey: string): string {
 export function GameScreen({ difficulty, daily, onSolved, onDailyProgress, onDailyFailed, onSkip, onExit }: Props) {
   const styles = useStyles();
   const colors = useColors();
+  const { roomy } = useLayout();
+  const size = roomy ? SIZES.roomy : SIZES.normal;
+  // Three tiles per row (narrower phones wrap to two).
+  const gridSize = { maxWidth: 3 * size.tile + 2 * size.gap, gap: size.gap, minHeight: 2 * size.tile + size.gap };
+  const opSize = { width: size.op, height: size.op, borderRadius: size.op / 2 };
   const [initial] = useState(() => initialGame(difficulty, daily));
   const [puzzle, setPuzzle] = useState<Puzzle>(initial.puzzle);
   const [tiles, setTiles] = useState<Tile[]>(initial.current.tiles);
@@ -345,61 +357,66 @@ export function GameScreen({ difficulty, daily, onSolved, onDailyProgress, onDai
         <Text style={styles.timer}>{seconds}s</Text>
       </View>
 
-      <View style={styles.targetBox}>
-        <Text style={styles.targetLabel}>TARGET</Text>
-        <Text style={styles.target}>{puzzle.target}</Text>
-        <Text style={styles.closest}>
-          {won
-            ? `Solved in ${won.seconds}s · +${won.score} pts`
-            : failed
-              ? 'Out of moves · not solved today'
-              : closest === 0
-                ? ''
-                : `Closest: ${closest} away`}
-        </Text>
+      {/* On tall screens the board sits in the middle instead of at the top. */}
+      <View style={roomy && styles.boardRoomy}>
+        <View style={styles.targetBox}>
+          <Text style={styles.targetLabel}>TARGET</Text>
+          <Text style={[styles.target, { fontSize: size.target }]}>{puzzle.target}</Text>
+          <Text style={styles.closest}>
+            {won
+              ? `Solved in ${won.seconds}s · +${won.score} pts`
+              : failed
+                ? 'Out of moves · not solved today'
+                : closest === 0
+                  ? ''
+                  : `Closest: ${closest} away`}
+          </Text>
+        </View>
+
+        <View style={[styles.grid, gridSize, roomy && styles.spacedRoomy]}>
+          {tiles.map((t) => (
+            <NumberTile
+              key={t.id}
+              value={t.value}
+              selected={selected === t.id}
+              isTarget={t.value === puzzle.target}
+              hinted={!!hint && (t.id === hint.a || (hint.shown === 3 && t.id === hint.b))}
+              size={size.tile}
+              onPress={() => onTilePress(t)}
+              moving={merge?.from === t.id ? merge : undefined}
+              absorbing={merge?.to === t.id ? merge.progress : undefined}
+              onLayout={(e) => tilePositions.current.set(t.id, { x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
+            />
+          ))}
+        </View>
+
+        <View style={[styles.ops, { gap: size.gap }, roomy && styles.spacedRoomy]}>
+          {OPS.map((o) => (
+            <Pressable
+              key={o}
+              accessibilityRole="button"
+              accessibilityLabel={`Operator ${o}`}
+              onPress={() => onOpPress(o)}
+              disabled={!selected || !!over}
+              style={({ pressed }) => [
+                styles.op,
+                opSize,
+                op === o && styles.opActive,
+                (!selected || !!over) && styles.opDisabled,
+                // Full strength even while operators are disabled, so the hint stands out.
+                !!hint && hint.shown >= 2 && hint.op === o && styles.opHinted,
+                pressed && styles.opPressed,
+              ]}
+            >
+              <Text style={[styles.opText, { fontSize: size.opFont }]}>{o}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={[styles.message, !message && styles.messageHidden]}>{message ?? ' '}</Text>
       </View>
 
-      <View style={styles.grid}>
-        {tiles.map((t) => (
-          <NumberTile
-            key={t.id}
-            value={t.value}
-            selected={selected === t.id}
-            isTarget={t.value === puzzle.target}
-            hinted={!!hint && (t.id === hint.a || (hint.shown === 3 && t.id === hint.b))}
-            onPress={() => onTilePress(t)}
-            moving={merge?.from === t.id ? merge : undefined}
-            absorbing={merge?.to === t.id ? merge.progress : undefined}
-            onLayout={(e) => tilePositions.current.set(t.id, { x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y })}
-          />
-        ))}
-      </View>
-
-      <View style={styles.ops}>
-        {OPS.map((o) => (
-          <Pressable
-            key={o}
-            accessibilityRole="button"
-            accessibilityLabel={`Operator ${o}`}
-            onPress={() => onOpPress(o)}
-            disabled={!selected || !!over}
-            style={({ pressed }) => [
-              styles.op,
-              op === o && styles.opActive,
-              (!selected || !!over) && styles.opDisabled,
-              // Full strength even while operators are disabled, so the hint stands out.
-              !!hint && hint.shown >= 2 && hint.op === o && styles.opHinted,
-              pressed && styles.opPressed,
-            ]}
-          >
-            <Text style={styles.opText}>{o}</Text>
-          </Pressable>
-        ))}
-      </View>
-
-      <Text style={[styles.message, !message && styles.messageHidden]}>{message ?? ' '}</Text>
-
-      <View style={styles.log}>
+      <View style={roomy ? styles.logRoomy : styles.log}>
         {steps.map((s, i) => (
           <Text key={i} style={styles.logLine}>
             {formatStep(s)}
@@ -463,19 +480,18 @@ const useStyles = makeStyles((colors) => ({
   targetLabel: { color: colors.muted, fontSize: 12, fontWeight: '800', letterSpacing: 3 },
   target: { color: colors.accentInk, fontSize: 64, fontWeight: '900' },
   closest: { color: colors.muted, fontSize: 13, minHeight: 18 },
+  boardRoomy: { flex: 1, justifyContent: 'center' },
+  spacedRoomy: { marginTop: 40 },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: 14,
+    width: '100%',
+    alignSelf: 'center',
     marginTop: 24,
-    minHeight: 92 * 2 + 14,
   },
-  ops: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: 24 },
+  ops: { flexDirection: 'row', justifyContent: 'center', marginTop: 24 },
   op: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
     backgroundColor: colors.op,
     alignItems: 'center',
     justifyContent: 'center',
@@ -486,10 +502,12 @@ const useStyles = makeStyles((colors) => ({
   opHinted: { borderColor: colors.hint, opacity: 1 },
   opDisabled: { opacity: 0.4 },
   opPressed: { transform: [{ scale: 0.92 }] },
-  opText: { color: colors.opText, fontSize: 30, fontWeight: '800' },
+  opText: { color: colors.opText, fontWeight: '800' },
   message: { color: colors.danger, textAlign: 'center', marginTop: 12, fontWeight: '600' },
   messageHidden: { opacity: 0 },
   log: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingVertical: 8, gap: 2 },
+  // Room for a full solution (up to 5 steps) below the centred board.
+  logRoomy: { minHeight: 140, alignItems: 'center', justifyContent: 'flex-end', paddingVertical: 8, gap: 2 },
   logLine: { color: colors.muted, fontSize: 15, fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', gap: 10 },
   action: { flex: 1, paddingHorizontal: 0 },

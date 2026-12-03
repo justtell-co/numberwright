@@ -33,8 +33,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: 'Numberwright',
     slug: 'numberwright',
-    version: '1.0.0',
-    orientation: 'portrait',
+    version: '1.1.0',
+    // No orientation lock here: Android 16 ignores it on tablets and Play flags it. App.tsx locks
+    // phones to portrait at runtime with expo-screen-orientation.
+    orientation: 'default',
     icon: './assets/icon.png',
     userInterfaceStyle: 'automatic',
     backgroundColor: '#0F1226',
@@ -47,7 +49,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       package: 'co.justtell.numberwright',
       // Raise before every Google Play upload; Play rejects a versionCode it has already seen.
-      versionCode: 1,
+      versionCode: 2,
       adaptiveIcon: {
         backgroundColor: '#0F1226',
         foregroundImage: './assets/android-icon-foreground.png',

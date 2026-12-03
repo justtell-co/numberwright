@@ -1,7 +1,8 @@
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, useColorScheme } from 'react-native';
+import { BackHandler, StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { initializeAds } from './src/ads/adInitialization';
 import {
@@ -23,6 +24,7 @@ import {
   saveStats,
   Stats,
 } from './src/game/stats';
+import { CONTENT_MAX_WIDTH, useLayout } from './src/layout';
 import { GameScreen } from './src/screens/GameScreen';
 import { HelpScreen } from './src/screens/HelpScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -50,6 +52,7 @@ export default function App() {
   const [themePreference, setThemePreference] = useState<ThemePreference>('system');
   const deviceScheme = useColorScheme();
   const palette = paletteFor(themePreference, deviceScheme);
+  const { isPhone } = useLayout();
 
   useEffect(() => {
     loadStats().then(setStats);
@@ -64,6 +67,13 @@ export default function App() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(palette.bg).catch(() => {});
   }, [palette.bg]);
+
+  // Phones stay portrait; tablets and unfolded foldables can rotate. There is no orientation in
+  // app.config.ts: Android 16 ignores a manifest lock on large screens, and Play flags it.
+  useEffect(() => {
+    const { PORTRAIT_UP, DEFAULT } = ScreenOrientation.OrientationLock;
+    ScreenOrientation.lockAsync(isPhone ? PORTRAIT_UP : DEFAULT).catch(() => {});
+  }, [isPhone]);
 
   const changeTheme = useCallback((next: ThemePreference) => {
     setThemePreference(next);
@@ -151,37 +161,39 @@ export default function App() {
       <SafeAreaProvider>
         <SafeAreaView style={[styles.root, { backgroundColor: palette.bg }]}>
           <StatusBar style={palette.scheme === 'dark' ? 'light' : 'dark'} />
-          {game ? (
-            <GameScreen
-              key={game.daily ? `daily-${game.daily.dateKey}` : game.difficulty}
-              difficulty={game.difficulty}
-              daily={game.daily}
-              onSolved={onSolved}
-              onDailyProgress={onDailyProgress}
-              onDailyFailed={onDailyFailed}
-              onSkip={onSkip}
-              onExit={exitGame}
-            />
-          ) : menuScreen === 'settings' ? (
-            <SettingsScreen
-              feedbackSettings={feedbackSettings}
-              onChangeFeedback={changeFeedback}
-              themePreference={themePreference}
-              onChangeTheme={changeTheme}
-              onBack={() => setMenuScreen('home')}
-            />
-          ) : menuScreen === 'help' ? (
-            <HelpScreen onBack={() => setMenuScreen('home')} />
-          ) : (
-            <HomeScreen
-              stats={stats}
-              today={today}
-              onStart={startPractice}
-              onStartDaily={startDaily}
-              onOpenSettings={() => setMenuScreen('settings')}
-              onOpenHelp={() => setMenuScreen('help')}
-            />
-          )}
+          <View style={styles.column}>
+            {game ? (
+              <GameScreen
+                key={game.daily ? `daily-${game.daily.dateKey}` : game.difficulty}
+                difficulty={game.difficulty}
+                daily={game.daily}
+                onSolved={onSolved}
+                onDailyProgress={onDailyProgress}
+                onDailyFailed={onDailyFailed}
+                onSkip={onSkip}
+                onExit={exitGame}
+              />
+            ) : menuScreen === 'settings' ? (
+              <SettingsScreen
+                feedbackSettings={feedbackSettings}
+                onChangeFeedback={changeFeedback}
+                themePreference={themePreference}
+                onChangeTheme={changeTheme}
+                onBack={() => setMenuScreen('home')}
+              />
+            ) : menuScreen === 'help' ? (
+              <HelpScreen onBack={() => setMenuScreen('home')} />
+            ) : (
+              <HomeScreen
+                stats={stats}
+                today={today}
+                onStart={startPractice}
+                onStartDaily={startDaily}
+                onOpenSettings={() => setMenuScreen('settings')}
+                onOpenHelp={() => setMenuScreen('help')}
+              />
+            )}
+          </View>
         </SafeAreaView>
       </SafeAreaProvider>
     </ThemeProvider>
@@ -190,4 +202,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  // A centred column, so tablets show a large-phone layout instead of stretching it.
+  column: { flex: 1, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
 });

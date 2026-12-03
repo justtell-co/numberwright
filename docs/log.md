@@ -2,6 +2,9 @@
 
 ## 2026-12-03
 
+* **Creation:** Screen sizes and orientation: no manifest orientation lock (Play's large-screen recommendation); phones locked to portrait at runtime with `expo-screen-orientation`; a centred 640dp column on every screen and a larger, vertically centred game board on tall tablet windows.
+* **Update:** App config, App structure and Testing updated to match.
+* **Update:** App config and Release builds: version 1.1.0, Android versionCode 2 for the next Play upload.
 * **Update:** Daily puzzle: one undo, no Reset or hints; the board and undo are saved so reopening continues it; out of moves with the undo spent ends the day unsolved and resets the day streak. Rules and scoring, Persistence, App structure and Testing updated to match.
 
 ## 2026-12-01

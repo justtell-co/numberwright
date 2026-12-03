@@ -14,8 +14,10 @@ generated:
 | Setting | Value | Why |
 | --- | --- | --- |
 | `ios.bundleIdentifier`, `android.package` | `co.justtell.numberwright` | Permanent once published |
-| `version` | `1.0.0` | Shown in Settings via `expo-constants` |
-| `android.versionCode`, `ios.buildNumber` | `1`, `'1'` | Raise before every store upload. See [Release builds](/build/release-build.md) |
+| `version` | `1.1.0` | Shown in Settings via `expo-constants` |
+| `android.versionCode`, `ios.buildNumber` | `2`, `'1'` | Raise before every store upload. See [Release builds](/build/release-build.md) |
+| `orientation` | `default` (no lock) | Android 16 ignores manifest orientation locks on screens 600dp and wider for apps targeting API 36, and Play flags a portrait lock as a large-screen issue. Phones are locked to portrait at runtime instead. See [Screen sizes and orientation](/architecture/screen-sizes.md) |
+| `ios.supportsTablet` | `true` | iPads get the centred-column layout |
 | `userInterfaceStyle` | `automatic` | Follows device light/dark. See [Theming](/architecture/theming.md) |
 | `android.blockedPermissions` | `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `SYSTEM_ALERT_WINDOW` | Template defaults the app doesn't use |
 
