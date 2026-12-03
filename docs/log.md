@@ -2,6 +2,7 @@
 
 ## 2026-12-01
 
+* **Update:** Release checklist: Android AdMob app and EEA consent form test done; store listing assets ready to upload.
 * **Update:** Release builds: `npm run release:android` copies the bundle to `dist/` and then regenerates `android/` with Google's test AdMob IDs, also when the build fails.
 
 ## 2026-11-30
