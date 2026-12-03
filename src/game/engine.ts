@@ -243,6 +243,46 @@ export function previousDateKey(dateKey: string): string {
 
 export const DAILY_DIFFICULTY: Difficulty = 'medium';
 
+/** Undos allowed on the daily puzzle. It has no Reset and no hints, so trial and error is limited. */
+export const DAILY_UNDOS = 1;
+
+/** A move as the player made it: the board positions of the first and second tile at that moment. */
+export interface Move {
+  first: number;
+  op: Op;
+  second: number;
+}
+
+/**
+ * Plays a move on a board of tile values, the way the game screen does: the first tile goes away
+ * and the second becomes the result. Returns null if the move isn't valid on this board.
+ */
+export function applyMove(values: number[], { first, op, second }: Move): { values: number[]; step: Step } | null {
+  const a = values[first];
+  const b = values[second];
+  if (a === undefined || b === undefined || first === second) return null;
+  const result = apply(a, op, b);
+  if (result === null) return null;
+  const next = values.map((v, i) => (i === second ? result : v)).filter((_, i) => i !== first);
+  return { values: next, step: { a, op, b, result } };
+}
+
+/**
+ * The boards a list of moves passes through, starting with `numbers` itself. Used to restore a
+ * daily puzzle the player left; stops at the first move that doesn't fit (for example saved data
+ * from an older version).
+ */
+export function replayMoves(numbers: number[], moves: Move[]): { values: number[]; steps: Step[] }[] {
+  const boards = [{ values: numbers, steps: [] as Step[] }];
+  for (const move of moves) {
+    const last = boards[boards.length - 1];
+    const next = applyMove(last.values, move);
+    if (!next) break;
+    boards.push({ values: next.values, steps: [...last.steps, next.step] });
+  }
+  return boards;
+}
+
 /**
  * The daily puzzle for a date: everyone gets the same one on the same calendar day.
  * It depends on the generator above, so changing generatePuzzle changes daily puzzles.

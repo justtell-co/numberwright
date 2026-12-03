@@ -5,15 +5,18 @@ import { Button } from '../components/Button';
 import { MergeMotion, NumberTile } from '../components/NumberTile';
 import {
   apply,
+  DAILY_UNDOS,
   dailyPuzzle,
   Difficulty,
   formatStep,
   generatePuzzle,
   makeTile,
   MAX_HINTS,
+  Move,
   Op,
   OPS,
   Puzzle,
+  replayMoves,
   scoreFor,
   solve,
   Step,
@@ -24,9 +27,16 @@ import { makeStyles, useColors } from '../theme';
 
 interface Props {
   difficulty: Difficulty;
-  /** Set for the daily puzzle: its date and when the player first opened it today. */
-  daily?: { dateKey: string; startedAt: number };
+  /**
+   * Set for the daily puzzle: its date, when the player first opened it today, and the moves and
+   * undos they had made when they left it.
+   */
+  daily?: { dateKey: string; startedAt: number; moves: Move[]; undosUsed: number };
   onSolved: (result: { seconds: number; score: number; usedHint: boolean }) => void;
+  /** Daily puzzle only: called after every move and undo, so the board can be restored. */
+  onDailyProgress?: (moves: Move[], undosUsed: number) => void;
+  /** Daily puzzle only: the undo is spent and the target can't be reached any more. */
+  onDailyFailed?: () => void;
   onSkip: () => void;
   onExit: () => void;
 }
@@ -48,6 +58,27 @@ interface Hint {
 interface Snapshot {
   tiles: Tile[];
   steps: Step[];
+  moves: Move[];
+}
+
+/** The starting puzzle and board: for the daily puzzle, replays the moves the player already made. */
+function initialGame(difficulty: Difficulty, daily: Props['daily']) {
+  const puzzle = daily ? dailyPuzzle(daily.dateKey) : generatePuzzle(difficulty);
+  const saved = daily?.moves ?? [];
+  const boards = replayMoves(puzzle.numbers, saved);
+  const snapshots: Snapshot[] = boards.map((b, i) => ({
+    tiles: b.values.map(makeTile),
+    steps: b.steps,
+    moves: saved.slice(0, i),
+  }));
+  return { puzzle, current: snapshots[snapshots.length - 1], history: snapshots.slice(0, -1) };
+}
+
+function canReach(tiles: Tile[], target: number): boolean {
+  return solve(
+    tiles.map((t) => t.value),
+    target,
+  ) !== null;
 }
 
 function secondsSince(start: number): number {
@@ -60,15 +91,18 @@ function formatDateKey(dateKey: string): string {
   return `${month} ${d}`;
 }
 
-export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Props) {
+export function GameScreen({ difficulty, daily, onSolved, onDailyProgress, onDailyFailed, onSkip, onExit }: Props) {
   const styles = useStyles();
   const colors = useColors();
-  const [puzzle, setPuzzle] = useState<Puzzle>(() =>
-    daily ? dailyPuzzle(daily.dateKey) : generatePuzzle(difficulty),
-  );
-  const [tiles, setTiles] = useState<Tile[]>(() => puzzle.numbers.map(makeTile));
-  const [steps, setSteps] = useState<Step[]>([]);
-  const [history, setHistory] = useState<Snapshot[]>([]);
+  const [initial] = useState(() => initialGame(difficulty, daily));
+  const [puzzle, setPuzzle] = useState<Puzzle>(initial.puzzle);
+  const [tiles, setTiles] = useState<Tile[]>(initial.current.tiles);
+  const [steps, setSteps] = useState<Step[]>(initial.current.steps);
+  const [moves, setMoves] = useState<Move[]>(initial.current.moves);
+  const [history, setHistory] = useState<Snapshot[]>(initial.history);
+  // The daily puzzle allows DAILY_UNDOS undos; practice puzzles have no limit.
+  const [undosUsed, setUndosUsed] = useState(daily?.undosUsed ?? 0);
+  const undosLeft = daily ? Math.max(0, DAILY_UNDOS - undosUsed) : Infinity;
   const [selected, setSelected] = useState<string | null>(null);
   const [op, setOp] = useState<Op | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -85,15 +119,18 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
   const [startedAt, setStartedAt] = useState(() => daily?.startedAt ?? Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [won, setWon] = useState<{ seconds: number; score: number } | null>(null);
+  // Daily puzzle only: out of moves with the undo spent.
+  const [failed, setFailed] = useState<{ seconds: number } | null>(null);
+  const over = won ?? failed;
   const { showAdOrProceed } = useInterstitialAd();
 
-  const seconds = Math.floor(((won ? startedAt + won.seconds * 1000 : now) - startedAt) / 1000);
+  const seconds = Math.floor(((over ? startedAt + over.seconds * 1000 : now) - startedAt) / 1000);
 
   useEffect(() => {
-    if (won) return;
+    if (over) return;
     const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
-  }, [won]);
+  }, [over]);
 
   const closest = useMemo(
     () => tiles.reduce((best, t) => Math.min(best, Math.abs(t.value - puzzle.target)), Infinity),
@@ -123,6 +160,7 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
     setPuzzle(p);
     setTiles(p.numbers.map(makeTile));
     setSteps([]);
+    setMoves([]);
     setHistory([]);
     setSelected(null);
     setOp(null);
@@ -136,8 +174,15 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
     setWon(null);
   }, [difficulty, clearHint]);
 
+  /** Ends the daily puzzle unsolved. */
+  const endDaily = (elapsed: number) => {
+    feedback('error');
+    setFailed({ seconds: elapsed });
+    onDailyFailed?.();
+  };
+
   const onTilePress = (tile: Tile) => {
-    if (won || merge) return;
+    if (over || merge) return;
     setMessage(null);
     if (!selected || selected === tile.id) {
       feedback('tap');
@@ -161,19 +206,25 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
     // Time the solve from the tap, not from the end of the animation.
     const elapsed = secondsSince(startedAt);
 
+    const move: Move = { first: tiles.indexOf(first), op, second: tiles.indexOf(tile) };
+
     const commit = () => {
       const merged = makeTile(result);
       const nextTiles = tiles.filter((t) => t.id !== first.id).map((t) => (t.id === tile.id ? merged : t));
+      const nextMoves = [...moves, move];
       setMerge(null);
-      setHistory((h) => [...h, { tiles, steps }]);
+      setHistory((h) => [...h, { tiles, steps, moves }]);
       setTiles(nextTiles);
       setSteps((s) => [...s, step]);
+      setMoves(nextMoves);
       setOp(null);
       setSelected(null);
       clearHint();
+      if (daily) onDailyProgress?.(nextMoves, undosUsed);
 
       if (result !== puzzle.target) {
-        feedback('combine');
+        if (daily && undosLeft === 0 && !canReach(nextTiles, puzzle.target)) endDaily(elapsed);
+        else feedback('combine');
       } else {
         feedback('win');
         const score = scoreFor(difficulty, elapsed, hintUsed);
@@ -200,31 +251,42 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
   };
 
   const onOpPress = (o: Op) => {
-    if (won || merge || !selected) return;
+    if (over || merge || !selected) return;
     feedback('op');
     setOp(op === o ? null : o);
   };
 
   const undo = () => {
     const prev = history[history.length - 1];
-    if (!prev || won || merge) return;
-    feedback('undo');
+    if (!prev || over || merge || undosLeft === 0) return;
     clearHint();
     setTiles(prev.tiles);
     setSteps(prev.steps);
+    setMoves(prev.moves);
     setHistory((h) => h.slice(0, -1));
     setSelected(null);
     setOp(null);
     setMessage(null);
+    if (!daily) {
+      feedback('undo');
+      return;
+    }
+    const used = undosUsed + 1;
+    setUndosUsed(used);
+    onDailyProgress?.(prev.moves, used);
+    // With the last undo spent, a board that can't reach the target ends the day.
+    if (used >= DAILY_UNDOS && !canReach(prev.tiles, puzzle.target)) endDaily(secondsSince(startedAt));
+    else feedback('undo');
   };
 
   const reset = () => {
-    if (won || merge || history.length === 0) return;
+    if (over || merge || history.length === 0) return;
     feedback('undo');
     clearHint();
     const first = history[0];
     setTiles(first.tiles);
     setSteps([]);
+    setMoves([]);
     setHistory([]);
     setSelected(null);
     setOp(null);
@@ -235,7 +297,7 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
 
   /** Highlights the next move toward the target: first number, operator, second number. */
   const showNextHint = () => {
-    if (won || merge || hintsLeft === 0 || hintPlaying) return;
+    if (over || merge || hintsLeft === 0 || hintPlaying) return;
     const path = solve(
       tiles.map((t) => t.value),
       puzzle.target,
@@ -287,7 +349,13 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
         <Text style={styles.targetLabel}>TARGET</Text>
         <Text style={styles.target}>{puzzle.target}</Text>
         <Text style={styles.closest}>
-          {won ? `Solved in ${won.seconds}s · +${won.score} pts` : closest === 0 ? '' : `Closest: ${closest} away`}
+          {won
+            ? `Solved in ${won.seconds}s · +${won.score} pts`
+            : failed
+              ? 'Out of moves · not solved today'
+              : closest === 0
+                ? ''
+                : `Closest: ${closest} away`}
         </Text>
       </View>
 
@@ -314,11 +382,11 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
             accessibilityRole="button"
             accessibilityLabel={`Operator ${o}`}
             onPress={() => onOpPress(o)}
-            disabled={!selected || !!won}
+            disabled={!selected || !!over}
             style={({ pressed }) => [
               styles.op,
               op === o && styles.opActive,
-              (!selected || !!won) && styles.opDisabled,
+              (!selected || !!over) && styles.opDisabled,
               // Full strength even while operators are disabled, so the hint stands out.
               !!hint && hint.shown >= 2 && hint.op === o && styles.opHinted,
               pressed && styles.opPressed,
@@ -339,7 +407,7 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
         ))}
       </View>
 
-      {won ? (
+      {over ? (
         daily ? (
           <Button label="Back to menu" variant="primary" onPress={onExit} />
         ) : (
@@ -348,18 +416,37 @@ export function GameScreen({ difficulty, daily, onSolved, onSkip, onExit }: Prop
         )
       ) : (
         <View style={styles.actions}>
-          <Button label="Undo" icon="arrow-undo" onPress={undo} disabled={history.length === 0} style={styles.action} />
-          <Button label="Reset" icon="refresh" onPress={reset} disabled={history.length === 0} style={styles.action} />
-          <Button
-            label={`Hint, ${hintsLeft} left`}
-            icon={hint ? 'bulb' : 'bulb-outline'}
-            iconColor={hint ? colors.hint : undefined}
-            badge={hintsLeft}
-            onPress={showNextHint}
-            disabled={hintsLeft === 0 || hintPlaying}
-            style={styles.action}
-          />
-          {!daily && <Button label="Skip" icon="play-skip-forward" onPress={skip} style={styles.action} />}
+          {daily ? (
+            // The daily puzzle: one undo, no Reset, Hint or Skip. Centered at about the width of
+            // one of the four practice buttons.
+            <>
+              <View style={styles.actionSpacer} />
+              <Button
+                label={`Undo, ${undosLeft} left`}
+                icon="arrow-undo"
+                badge={undosLeft}
+                onPress={undo}
+                disabled={history.length === 0 || undosLeft === 0}
+                style={styles.action}
+              />
+              <View style={styles.actionSpacer} />
+            </>
+          ) : (
+            <>
+              <Button label="Undo" icon="arrow-undo" onPress={undo} disabled={history.length === 0} style={styles.action} />
+              <Button label="Reset" icon="refresh" onPress={reset} disabled={history.length === 0} style={styles.action} />
+              <Button
+                label={`Hint, ${hintsLeft} left`}
+                icon={hint ? 'bulb' : 'bulb-outline'}
+                iconColor={hint ? colors.hint : undefined}
+                badge={hintsLeft}
+                onPress={showNextHint}
+                disabled={hintsLeft === 0 || hintPlaying}
+                style={styles.action}
+              />
+              <Button label="Skip" icon="play-skip-forward" onPress={skip} style={styles.action} />
+            </>
+          )}
         </View>
       )}
     </View>
@@ -406,4 +493,5 @@ const useStyles = makeStyles((colors) => ({
   logLine: { color: colors.muted, fontSize: 15, fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', gap: 10 },
   action: { flex: 1, paddingHorizontal: 0 },
+  actionSpacer: { flex: 1.5 },
 }));

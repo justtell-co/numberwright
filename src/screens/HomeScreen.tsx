@@ -81,6 +81,7 @@ function DailyCard({ stats, today, onPlay }: { stats: Stats; today: string; onPl
   const styles = useStyles();
   const d = stats.daily;
   const solvedToday = d.lastSolvedDate === today;
+  const failedToday = !solvedToday && d.lastFailedDate === today;
   const streak = currentDailyStreak(d, today);
   const inProgress = !solvedToday && d.startedDate === today;
 
@@ -99,10 +100,15 @@ function DailyCard({ stats, today, onPlay }: { stats: Stats; today: string; onPl
           </Text>
           <Text style={styles.dailyNote}>A new puzzle arrives at midnight.</Text>
         </>
+      ) : failedToday ? (
+        <>
+          <Text style={styles.dailyFailed}>Out of moves · not solved today</Text>
+          <Text style={styles.dailyNote}>A new puzzle arrives at midnight.</Text>
+        </>
       ) : (
         <>
           <Button label={inProgress ? "Continue today's puzzle" : "Play today's puzzle"} variant="primary" onPress={onPlay} />
-          <Text style={styles.dailyNote}>Same puzzle for everyone today. One solve counts.</Text>
+          <Text style={styles.dailyNote}>Same puzzle for everyone today. One undo, no hints.</Text>
         </>
       )}
     </View>
@@ -131,6 +137,7 @@ const useStyles = makeStyles((colors) => ({
   dailyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   dailyStreak: { color: colors.text, fontSize: 13, fontWeight: '700' },
   dailyResult: { color: colors.successInk, fontSize: 18, fontWeight: '800', textAlign: 'center', paddingVertical: 6 },
+  dailyFailed: { color: colors.muted, fontSize: 16, fontWeight: '700', textAlign: 'center', paddingVertical: 6 },
   dailyNote: { color: colors.muted, fontSize: 12, textAlign: 'center' },
   title: { color: colors.accentInk, fontSize: 44, fontWeight: '900', letterSpacing: 1 },
   subtitle: { color: colors.muted, fontSize: 16, marginTop: 8 },

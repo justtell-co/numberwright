@@ -13,12 +13,12 @@ generated:
 
 | Key | Written by | Contents |
 | --- | --- | --- |
-| `numberwright.stats.v1` | `src/game/stats.ts` | `solved`, `totalScore`, practice `streak` / `bestStreak`, `bestTime` per difficulty, and `daily` (started date and time, last solve date, seconds, score, hint used, daily streak and best) |
+| `numberwright.stats.v1` | `src/game/stats.ts` | `solved`, `totalScore`, practice `streak` / `bestStreak`, `bestTime` per difficulty, and `daily` (started date and time, that day's `moves` and `undosUsed`, `lastFailedDate`, last solve date, seconds, score, hint used, daily streak and best). Saved data without the newer daily fields loads with their defaults |
 | `numberwright.feedback.v1` | `src/feedback.ts` | `{ sound, haptics }` booleans |
 | `numberwright.theme.v1` | `src/theme.ts` | `system`, `light` or `dark` |
 | `numberwright.adFrequency.v1` | `src/ads/adFrequency.ts` | `{ levelsSinceLastAd, lastAdAt }` for the [frequency cap](/ads/frequency-capping.md) |
 
-Stats changes go through pure functions in `src/game/stats.ts` (`recordPracticeSolve`, `recordDailySolve`, `recordSkip`), which `App.tsx` applies and then saves. They're unit tested; see [Testing and CI](/build/testing.md).
+Stats changes go through pure functions in `src/game/stats.ts` (`recordPracticeSolve`, `recordDailyOpen`, `recordDailyProgress`, `recordDailySolve`, `recordDailyFailed`, `recordSkip`), which `App.tsx` applies and then saves. They're unit tested; see [Testing and CI](/build/testing.md).
 
 Each loader falls back to defaults when the key is missing or unreadable. Changing a stored shape incompatibly means bumping the `.v1` suffix and handling the old key.
 

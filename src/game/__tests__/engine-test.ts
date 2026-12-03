@@ -1,5 +1,6 @@
 import {
   apply,
+  applyMove,
   dailyPuzzle,
   DIFFICULTIES,
   type Difficulty,
@@ -7,6 +8,7 @@ import {
   localDateKey,
   type Op,
   previousDateKey,
+  replayMoves,
   scoreFor,
   seededRng,
   solve,
@@ -204,5 +206,42 @@ describe('date keys', () => {
     ['2027-01-01', '2026-12-31'],
   ])('the day before %s is %s', (day, before) => {
     expect(previousDateKey(day)).toBe(before);
+  });
+});
+
+describe('applyMove', () => {
+  it('removes the first tile and puts the result in place of the second', () => {
+    expect(applyMove([3, 5, 7, 9], { first: 0, op: '+', second: 2 })).toEqual({
+      values: [5, 10, 9],
+      step: { a: 3, op: '+', b: 7, result: 10 },
+    });
+  });
+
+  it('rejects invalid operations, missing tiles and a tile combined with itself', () => {
+    expect(applyMove([3, 5], { first: 0, op: '−', second: 1 })).toBeNull();
+    expect(applyMove([3, 5], { first: 0, op: '+', second: 2 })).toBeNull();
+    expect(applyMove([3, 5], { first: 1, op: '+', second: 1 })).toBeNull();
+  });
+});
+
+describe('replayMoves', () => {
+  it('returns every board from the start, with the steps so far', () => {
+    const boards = replayMoves([2, 3, 10], [
+      { first: 0, op: '×', second: 1 },
+      { first: 1, op: '−', second: 0 },
+    ]);
+    expect(boards.map((b) => b.values)).toEqual([[2, 3, 10], [6, 10], [4]]);
+    expect(boards[2].steps).toEqual([
+      { a: 2, op: '×', b: 3, result: 6 },
+      { a: 10, op: '−', b: 6, result: 4 },
+    ]);
+  });
+
+  it('stops at the first move that does not fit the board', () => {
+    const boards = replayMoves([2, 3], [
+      { first: 0, op: '+', second: 1 },
+      { first: 0, op: '+', second: 1 },
+    ]);
+    expect(boards.map((b) => b.values)).toEqual([[2, 3], [5]]);
   });
 });

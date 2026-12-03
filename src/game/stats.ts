@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { previousDateKey, type Difficulty } from './engine';
+import { previousDateKey, type Difficulty, type Move } from './engine';
 
 export interface Stats {
   solved: number;
@@ -14,6 +14,11 @@ export interface DailyStats {
   /** Date (YYYY-MM-DD) of the daily puzzle the player last opened, and when they first opened it. */
   startedDate: string | null;
   startedAt: number | null;
+  /** The moves on that puzzle's board and the undos spent, so reopening it continues where the player left. */
+  moves: Move[];
+  undosUsed: number;
+  /** The last daily puzzle that ended unsolved: out of moves with the undo spent. */
+  lastFailedDate: string | null;
   /** The last daily puzzle solved. */
   lastSolvedDate: string | null;
   lastSeconds: number | null;
@@ -27,6 +32,9 @@ export interface DailyStats {
 export const EMPTY_DAILY: DailyStats = {
   startedDate: null,
   startedAt: null,
+  moves: [],
+  undosUsed: 0,
+  lastFailedDate: null,
   lastSolvedDate: null,
   lastSeconds: null,
   lastScore: null,
@@ -89,6 +97,27 @@ export function recordDailySolve(s: Stats, dateKey: string, { seconds, score, us
       bestStreak: Math.max(s.daily.bestStreak, streak),
     },
   };
+}
+
+/**
+ * The daily puzzle for `dateKey` opened at `now`. The first open of a day starts the timer and a
+ * clean board; later opens keep both, so leaving and coming back changes nothing.
+ */
+export function recordDailyOpen(s: Stats, dateKey: string, now: number): Stats {
+  if (s.daily.startedDate === dateKey && s.daily.startedAt != null) return s;
+  return { ...s, daily: { ...s.daily, startedDate: dateKey, startedAt: now, moves: [], undosUsed: 0 } };
+}
+
+/** The player moved or undid on the daily puzzle for `dateKey`: saves the board's moves and undos spent. */
+export function recordDailyProgress(s: Stats, dateKey: string, moves: Move[], undosUsed: number): Stats {
+  if (s.daily.startedDate !== dateKey) return s;
+  return { ...s, daily: { ...s.daily, moves, undosUsed } };
+}
+
+/** The daily puzzle for `dateKey` ended unsolved. The day streak resets now; the best streak stays. */
+export function recordDailyFailed(s: Stats, dateKey: string): Stats {
+  if (s.daily.lastSolvedDate === dateKey || s.daily.lastFailedDate === dateKey) return s;
+  return { ...s, daily: { ...s.daily, lastFailedDate: dateKey, streak: 0 } };
 }
 
 /** A practice puzzle skipped: the practice streak resets. */

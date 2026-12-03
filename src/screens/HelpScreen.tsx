@@ -46,11 +46,13 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
         </Section>
 
         <Section title="BUTTONS">
-          <ButtonTerm icon="arrow-undo" name="Undo">Takes back your last move.</ButtonTerm>
-          <ButtonTerm icon="refresh" name="Reset">Puts all the tiles back to the start.</ButtonTerm>
+          <ButtonTerm icon="arrow-undo" name="Undo">
+            Takes back your last move. Only once on the daily puzzle.
+          </ButtonTerm>
+          <ButtonTerm icon="refresh" name="Reset">Practice only. Puts all the tiles back to the start.</ButtonTerm>
           <ButtonTerm icon="bulb-outline" name="Hint">
-            Lights up your next move: the first number, the operator, then the second number. You get 3 per
-            puzzle, and using any cuts that puzzle&apos;s score to a quarter.
+            Practice only. Lights up your next move: the first number, the operator, then the second number.
+            You get 3 per puzzle, and using any cuts that puzzle&apos;s score to a quarter.
           </ButtonTerm>
           <ButtonTerm icon="play-skip-forward" name="Skip">
             Practice only. Gives you a new puzzle and resets your streak.
@@ -66,14 +68,19 @@ export function HelpScreen({ onBack }: { onBack: () => void }) {
         <Section title="DAILY PUZZLE">
           <Bullet>Everyone gets the same medium puzzle each day. A new one arrives at midnight.</Bullet>
           <Bullet>The timer starts the first time you open it and keeps running if you leave, so pick your moment.</Bullet>
-          <Bullet>One solve counts per day, and there&apos;s no skip.</Bullet>
+          <Bullet>You get one undo and no hints, reset or skip, so think before you combine.</Bullet>
+          <Bullet>Your moves are kept if you leave, so coming back continues the same board.</Bullet>
+          <Bullet>
+            Once your undo is used, if the target can&apos;t be reached any more, the day ends unsolved and
+            your daily streak starts over.
+          </Bullet>
           <Bullet>Solve on consecutive days to build your daily streak. Miss a day and it starts over.</Bullet>
         </Section>
 
         <Section title="SCORING">
           <Bullet>Each solve earns 50 points on Easy, 100 on Medium or 200 on Hard.</Bullet>
           <Bullet>Solve in under a minute for a bonus of 2 points per second left.</Bullet>
-          <Bullet>Using a hint cuts that puzzle&apos;s score to a quarter.</Bullet>
+          <Bullet>Using a hint on a practice puzzle cuts its score to a quarter.</Bullet>
           <Bullet>Your practice streak counts solves in a row and resets when you skip.</Bullet>
         </Section>
       </ScrollView>

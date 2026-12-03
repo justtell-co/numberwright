@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-03
+
+* **Update:** Daily puzzle: one undo, no Reset or hints; the board and undo are saved so reopening continues it; out of moves with the undo spent ends the day unsolved and resets the day streak. Rules and scoring, Persistence, App structure and Testing updated to match.
+
 ## 2026-12-01
 
 * **Update:** Release checklist: Android AdMob app and EEA consent form test done; store listing assets ready to upload.
