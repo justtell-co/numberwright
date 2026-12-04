@@ -6,6 +6,7 @@
 * **Update:** App config, App structure and Testing updated to match.
 * **Update:** App config and Release builds: version 1.1.0, Android versionCode 2 for the next Play upload.
 * **Update:** Daily puzzle: one undo, no Reset or hints; the board and undo are saved so reopening continues it; out of moves with the undo spent ends the day unsolved and resets the day streak. Rules and scoring, Persistence, App structure and Testing updated to match.
+* **Update:** Release checklist: device ad tests, content rating, store listing and `app-ads.txt` done; version 1 submitted for Google Play production review.
 
 ## 2026-12-01
 
